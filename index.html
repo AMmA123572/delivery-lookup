@@ -3,11 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام تسعيرة التوصيل وقائمة الأصناف وأقرب فرع</title>
+  <title>نظام تسعيرة التوصيل وقائمة الأصناف</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
       --bg: #f1f5f9;
@@ -20,7 +19,6 @@
       --accent-text: #ffffff;
       --text-main: #0f172a;
       --text-muted: #64748b;
-      --icon-color: #0f172a;
       --border: #e2e8f0;
       --border-alpha: 0.55;
       --green: #10b981;
@@ -32,12 +30,8 @@
       --bg-size: cover;
       --bg-pos: center center;
       --bg-repeat: no-repeat;
-      --bg-attachment: fixed;
       --bg-brightness: 100%;
       --bg-contrast: 100%;
-      --bg-saturate: 100%;
-      --bg-blur: 0px;
-      --bg-opacity: 1;
       --card-bg-override: "";
       --inner-box-bg: rgba(248, 250, 252, 0.85);
       --inner-box-border: #e2e8f0;
@@ -50,7 +44,6 @@
       --surface-rgb: 15, 23, 42;
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
-      --icon-color: #f8fafc;
       --border: #334155;
       --shadow-sm: 0 8px 28px rgba(0, 0, 0, 0.36);
       --bg-overlay: rgba(11, 17, 32, 0.55);
@@ -62,7 +55,7 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: 'Cairo', "Segoe UI", Tahoma, Arial, sans-serif;
+      font-family: 'Cairo', sans-serif;
     }
 
     body {
@@ -72,19 +65,6 @@
       padding: 18px 16px 75px;
       position: relative;
       transition: background-color 0.2s ease, color 0.2s ease;
-    }
-
-    .search-icon,
-    .map-section-title > span:first-child,
-    .map-action-btn > span:first-child,
-    .copy-btn > span:first-child,
-    .main-tab-btn > span:first-child,
-    .item-contents-title,
-    .modal-header h2,
-    .admin-toolbar-btn,
-    .mode-toggle-btn > span:first-child {
-      color: var(--icon-color);
-      transition: color 0.2s ease;
     }
 
     body::before {
@@ -97,10 +77,8 @@
       background-size: var(--bg-size);
       background-position: var(--bg-pos);
       background-repeat: var(--bg-repeat);
-      background-attachment: var(--bg-attachment);
-      opacity: var(--bg-opacity);
-      filter: brightness(var(--bg-brightness)) contrast(var(--bg-contrast)) saturate(var(--bg-saturate)) blur(var(--bg-blur));
-      transition: filter 0.15s ease, opacity 0.15s ease;
+      filter: brightness(var(--bg-brightness)) contrast(var(--bg-contrast));
+      transition: filter 0.15s ease;
     }
 
     body::after {
@@ -115,20 +93,17 @@
 
     .area-card,
     .search-wrapper,
-    .empty-state,
-    .nearest-card-panel {
+    .empty-state {
       background: var(--card-bg-override, rgba(var(--surface-rgb), var(--card-alpha))) !important;
       backdrop-filter: blur(var(--card-blur)) saturate(150%);
       -webkit-backdrop-filter: blur(var(--card-blur)) saturate(150%);
       border: 1.5px solid rgba(255, 255, 255, var(--border-alpha)) !important;
       box-shadow: var(--shadow-sm);
-      color: var(--text-main);
     }
 
     body[data-mode="dark"] .area-card,
     body[data-mode="dark"] .search-wrapper,
-    body[data-mode="dark"] .empty-state,
-    body[data-mode="dark"] .nearest-card-panel {
+    body[data-mode="dark"] .empty-state {
       border-color: rgba(148, 163, 184, 0.22) !important;
     }
 
@@ -142,7 +117,6 @@
       background: rgba(var(--surface-rgb), calc(var(--card-alpha) * 0.92 + 0.08));
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      color: var(--text-main);
     }
 
     .main-tabs {
@@ -184,10 +158,6 @@
       box-shadow: 0 8px 22px rgba(15, 23, 42, 0.22) !important;
     }
 
-    .main-tab-btn.active > span:first-child {
-      color: var(--accent-text) !important;
-    }
-
     .main-tab-btn:not(.active) .tab-pill-count {
       background: rgba(148, 163, 184, 0.24) !important;
       color: inherit !important;
@@ -200,8 +170,7 @@
 
     .item-contents-box {
       background: var(--inner-box-bg);
-      border: 1px solid var(--inner-box-border);
-      color: var(--text-main);
+      border-color: var(--inner-box-border);
     }
 
     .main-tab-btn.active,
@@ -243,6 +212,11 @@
       background: rgba(15, 23, 42, 0.72);
       border-color: rgba(148, 163, 184, 0.25);
       color: #e2e8f0;
+    }
+    body[data-mode="dark"] .ingredient-tag {
+      background: rgba(30, 41, 59, 0.85);
+      border-color: #475569;
+      color: #f1f5f9;
     }
     body[data-mode="dark"] .item-notes-text {
       color: #cbd5e1;
@@ -329,8 +303,8 @@
     }
 
     .preset-dot-btn {
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
       border: 2px solid #ffffff;
       box-shadow: 0 0 0 1.5px #cbd5e1;
@@ -354,50 +328,22 @@
       }
     }
 
-    .range-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .range-row input[type="range"] {
-      flex: 1;
-      accent-color: #7c3aed;
-      cursor: pointer;
-    }
-
-    .range-val {
-      min-width: 52px;
-      text-align: center;
-      font-size: 0.82rem;
-      font-weight: 800;
-      padding: 3px 8px;
-      border-radius: 8px;
-      background: rgba(124, 58, 237, 0.12);
-      color: var(--text-main);
-    }
-
     .bg-preview-box {
       margin-top: 8px;
-      height: 125px;
+      height: 120px;
       border-radius: 12px;
       border: 1.5px dashed #cbd5e1;
-      background-color: rgba(148, 163, 184, 0.12);
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: var(--text-muted);
-      font-size: 0.82rem;
+      color: #64748b;
+      font-size: 0.8rem;
       font-weight: 700;
       overflow: hidden;
       position: relative;
-    }
-
-    .bg-preview-box img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: all 0.15s ease;
     }
 
     @keyframes splashLogoEntrance {
@@ -578,8 +524,6 @@
     .container {
       opacity: 0;
       transform: translateY(18px);
-      max-width: 1120px;
-      margin: 0 auto;
     }
 
     .container.app-revealed {
@@ -679,6 +623,11 @@
       animation: cardCascadeIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
     .main-tabs-bar {
       display: flex;
       align-items: center;
@@ -748,7 +697,7 @@
     }
 
     .search-icon {
-      color: var(--icon-color);
+      color: #64748b;
       font-size: 1.2rem;
       display: flex;
       align-items: center;
@@ -767,7 +716,7 @@
     }
 
     .search-input::placeholder {
-      color: var(--text-muted);
+      color: #94a3b8;
       font-weight: 600;
     }
 
@@ -845,7 +794,7 @@
       gap: 7px;
       font-size: 0.85rem;
       font-weight: 800;
-      color: var(--text-main);
+      color: #1e293b;
       cursor: pointer;
       white-space: nowrap;
       box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
@@ -876,7 +825,7 @@
 
     .chip-count {
       font-weight: 700;
-      color: var(--text-muted);
+      color: #64748b;
       font-size: 0.8rem;
     }
 
@@ -888,7 +837,7 @@
       gap: 10px;
       margin-bottom: 16px;
       font-size: 0.85rem;
-      color: var(--text-muted);
+      color: #64748b;
       font-weight: 700;
     }
 
@@ -910,7 +859,7 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      color: var(--text-main);
+      color: #475569;
     }
 
     .count-badge {
@@ -1010,15 +959,15 @@
     .area-name {
       font-size: 1.3rem;
       font-weight: 900;
-      color: var(--text-main);
+      color: #0f172a;
       line-height: 1.25;
       margin-top: 2px;
     }
 
     .item-contents-box {
       margin-top: 6px;
-      background: var(--inner-box-bg);
-      border: 1px solid var(--inner-box-border);
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
       border-radius: 12px;
       padding: 10px 12px;
       width: 100%;
@@ -1027,15 +976,31 @@
     .item-contents-title {
       font-size: 0.76rem;
       font-weight: 800;
-      color: var(--text-muted);
+      color: #64748b;
       margin-bottom: 5px;
       display: block;
+    }
+
+    .ingredients-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ingredient-tag {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #1e293b;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 8px;
     }
 
     .item-notes-text {
       font-size: 0.84rem;
       font-weight: 700;
-      color: var(--text-main);
+      color: #334155;
       line-height: 1.6;
       white-space: pre-line;
     }
@@ -1073,7 +1038,7 @@
       justify-content: space-between;
       align-items: center;
       padding-top: 12px;
-      border-top: 1px solid rgba(148, 163, 184, 0.2);
+      border-top: 1px solid #f1f5f9;
       gap: 8px;
       flex-wrap: wrap;
     }
@@ -1133,7 +1098,7 @@
     .coverage-text {
       font-size: 0.8rem;
       font-weight: 700;
-      color: var(--text-muted);
+      color: #94a3b8;
     }
 
     .empty-state {
@@ -1143,7 +1108,7 @@
       border-radius: var(--radius-lg);
       padding: 44px 20px;
       text-align: center;
-      color: var(--text-muted);
+      color: #64748b;
     }
 
     .toast {
@@ -1191,7 +1156,7 @@
     .modal {
       background: #fff;
       width: 100%;
-      max-width: 580px;
+      max-width: 550px;
       border-radius: 18px;
       padding: 22px;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.24);
@@ -1441,57 +1406,32 @@
       display: block;
     }
 
-    /* Nearest Branch Tab (Leaflet + Nominatim + OSRM) */
-    .nearest-search-box {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 8px;
+  
+    :root {
+      --icon-color: #0f766e;
+      --bg-blur: 0px;
     }
 
-    .nearest-input {
-      flex: 1;
-      min-width: 220px;
-      padding: 11px 14px;
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
-      font-size: 0.96rem;
-      font-weight: 700;
-      color: var(--text-main);
-      background: var(--inner-box-bg);
-      outline: none;
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -15px;
+      z-index: -2;
+      pointer-events: none;
+      background-image: var(--bg-image);
+      background-size: var(--bg-size);
+      background-position: var(--bg-pos);
+      background-repeat: var(--bg-repeat);
+      filter: brightness(var(--bg-brightness)) contrast(var(--bg-contrast)) blur(var(--bg-blur));
+      transition: filter 0.15s ease;
     }
 
-    .nearest-input:focus {
-      border-color: var(--accent-color);
-    }
-
-    .nearest-btn-primary {
-      background: var(--accent-color);
-      color: var(--accent-text);
-      border: none;
-      border-radius: 12px;
-      padding: 11px 18px;
-      font-size: 0.9rem;
-      font-weight: 800;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .nearest-btn-secondary {
-      background: var(--inner-box-bg);
-      color: var(--text-main);
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
-      padding: 11px 16px;
-      font-size: 0.9rem;
-      font-weight: 800;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+    #nearestMap {
+      height: 430px;
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      z-index: 1;
     }
 
     .nearest-suggestions {
@@ -1500,14 +1440,14 @@
       border-radius: 12px;
       overflow: hidden;
       display: none;
-      background: var(--inner-box-bg);
+      background: var(--surface);
     }
 
     .nearest-suggestion-item {
       padding: 10px 14px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      border-bottom: 1px solid var(--border);
       cursor: pointer;
-      font-size: 0.88rem;
+      font-size: 0.9rem;
       font-weight: 700;
       color: var(--text-main);
     }
@@ -1516,70 +1456,40 @@
       background: rgba(16, 185, 129, 0.12);
     }
 
-    .nearest-suggestion-item:last-child {
-      border-bottom: none;
-    }
-
     .nearest-result-box {
       display: none;
-      border-right: 5px solid var(--green);
+      border-right: 5px solid var(--accent-color);
       background: var(--inner-box-bg);
-      padding: 14px 16px;
+      padding: 14px;
       border-radius: 12px;
       margin-top: 14px;
-      border-top: 1px solid var(--inner-box-border);
-      border-bottom: 1px solid var(--inner-box-border);
-      border-left: 1px solid var(--inner-box-border);
-    }
-
-    .nearest-result-title {
-      font-size: 1.12rem;
-      font-weight: 900;
-      color: #059669;
-      margin-bottom: 6px;
-    }
-
-    body[data-mode="dark"] .nearest-result-title {
-      color: #34d399;
-    }
-
-    .nearest-result-details {
-      font-size: 0.92rem;
-      font-weight: 700;
-      line-height: 1.7;
       color: var(--text-main);
     }
 
-    .nearest-all-distances {
+    .nearest-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--accent-color);
+      margin-bottom: 6px;
+    }
+
+    .nearest-branches-list {
       margin-top: 12px;
-      font-size: 0.85rem;
-      font-weight: 700;
+      font-size: 0.86rem;
       color: var(--text-muted);
     }
 
-    .nearest-all-distances > div {
+    .nearest-branches-list div {
       padding: 5px 0;
-      border-bottom: 1px dashed rgba(148, 163, 184, 0.25);
+      border-bottom: 1px dashed var(--border);
     }
 
-    .nearest-all-distances > div:last-child {
-      border-bottom: none;
+    .main-tab-icon, .search-icon, .branch-pill, .copy-btn span:first-child {
+      color: var(--icon-color);
     }
+</style>
 
-    #nearestMapCanvas {
-      height: 440px;
-      width: 100%;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      z-index: 1;
-    }
-
-    @media (max-width: 760px) {
-      #nearestMapCanvas {
-        height: 330px;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body>
 
@@ -1594,6 +1504,7 @@
     </div>
   </div>
 </div>
+
 
 <script>
   setTimeout(function () {
@@ -1619,61 +1530,48 @@
     </div>
   </div>
 
-  <!-- Tab 1 (First at Top): Nearest Branch Finder -->
   <div id="nearestSection" class="view-section">
-    <div class="nearest-card-panel" style="border-radius: var(--radius-lg); padding: 18px 20px; margin-bottom: 16px;">
-      <div class="info-strip" style="margin-bottom: 8px;">
-        <div class="info-note">
-          <span class="info-note-dot"></span>
-          <span style="font-size: 1.05rem; font-weight: 900; color: var(--text-main);">📍 معرفة أقرب فرع للموصلي حسب الشارع أو المعلم</span>
-        </div>
-        <div class="count-summary">
-          <span class="count-badge" id="nearestBranchesBadge" onclick="handleSecretTap()">6</span>
-          <span>أفرع معتمدة</span>
-        </div>
-      </div>
+    <div class="search-wrapper">
+      <span class="search-icon">📍</span>
+      <input
+        type="text"
+        id="nearestPlaceInput"
+        class="search-input"
+        placeholder="اكتب اسم الشارع أو المعلم (مثال: تلاع العلي، دوار الواحة، الجامعة الأردنية)..."
+        autocomplete="off"
+      />
+      <button type="button" class="btn-m btn-m-primary" onclick="searchNearestPlace()">🔍 بحث</button>
+      <button type="button" class="btn-m btn-m-success" onclick="useMyNearestLocation()">📡 موقعي الحالي</button>
+      <button type="button" class="admin-toolbar-btn btn-sections-top" onclick="openManageSectionsModal()">🗂️ إدارة السكشنات</button>
+      <button type="button" class="admin-toolbar-btn btn-cloud-top" onclick="openCloudModal()">🆓 مزامنة مجانية</button>
+      <button type="button" class="admin-toolbar-btn btn-appearance-top" onclick="openAppearanceModal()">🎨 المظهر والخلفية</button>
+    </div>
 
-      <div class="nearest-search-box">
-        <input
-          id="nearestPlaceInput"
-          type="text"
-          class="nearest-input"
-          placeholder="اكتب اسم الشارع أو المعلم (مثال: تلاع العلي، دوار الواحة، الجامعة الأردنية)..."
-          autocomplete="off"
-        />
-        <button type="button" class="nearest-btn-primary" onclick="searchNearestPlace()">
-          <span>🔎</span>
-          <span>بحث</span>
-        </button>
-        <button type="button" class="nearest-btn-secondary" onclick="useNearestMyLocation()">
-          <span>🎯</span>
-          <span>موقعي الحالي</span>
-        </button>
-        <button type="button" class="esc-btn" onclick="clearNearestSearch()">مسح</button>
-        <button type="button" class="admin-toolbar-btn btn-appearance-top" id="appearanceNearestTopBtn" onclick="openAppearanceModal()">🎨 المظهر والخلفية</button>
-        <button type="button" class="admin-toolbar-btn btn-sections-top" id="sectionsNearestTopBtn" onclick="openManageSectionsModal()">🗂️ إدارة السكشنات</button>
-        <button type="button" class="admin-toolbar-btn btn-cloud-top" id="cloudNearestTopBtn" onclick="openCloudModal()">🆓 مزامنة مجانية</button>
-      </div>
+    <div id="nearestSuggestions" class="nearest-suggestions"></div>
 
-      <div id="nearestSuggestions" class="nearest-suggestions"></div>
-      <div id="nearestStatus" class="info-strip" style="margin-top: 10px; margin-bottom: 0;">
-        يمكنك البحث بالاسم، أو النقر مباشرة على أي نقطة في الخريطة لحساب أقرب فرع بالسيارة.
+    <div class="info-strip">
+      <div class="info-note">
+        <span class="info-note-dot"></span>
+        <span id="nearestStatus">يمكنك البحث بالاسم، أو النقر مباشرة على أي نقطة في الخريطة لمعرفة أقرب فرع للموصلي.</span>
       </div>
-
-      <div id="nearestResultBox" class="nearest-result-box">
-        <div id="nearestResultTitle" class="nearest-result-title"></div>
-        <div id="nearestResultDetails" class="nearest-result-details"></div>
-        <div id="nearestAllDistances" class="nearest-all-distances"></div>
+      <div class="count-summary">
+        <span class="count-badge" onclick="handleSecretTap()" title="انقر 5 مرات لتفعيل وضع الإدارة">6</span>
+        <span>فروع معتمدة</span>
       </div>
     </div>
 
-    <div class="nearest-card-panel" style="border-radius: var(--radius-lg); padding: 12px;">
-      <div id="nearestMapCanvas"></div>
+    <div id="nearestResultBox" class="nearest-result-box" style="margin-bottom:14px;">
+      <div id="nearestTitle" class="nearest-title"></div>
+      <div id="nearestDetails"></div>
+      <div id="nearestAllDistances" class="nearest-branches-list"></div>
+    </div>
+
+    <div class="map-section-card">
+      <div id="nearestMap"></div>
     </div>
   </div>
 
-  <!-- Delivery & Branches Section -->
-  <div id="deliverySection" class="view-section hidden">
+  <div id="deliverySection" class="view-section">
     <div class="search-wrapper">
       <span class="search-icon">🔍</span>
       <input
@@ -1682,6 +1580,7 @@
         class="search-input"
         placeholder="اكتب اسم المنطقة هنا... (مثلاً: خلدا، عبدون، مرج الحمام، الرابية)"
         autocomplete="off"
+        autofocus
       />
       <button type="button" class="esc-btn" onclick="clearSearch()" title="مسح البحث">ESC للمسح</button>
       <button type="button" class="admin-toolbar-btn btn-add-top" id="addAreaTopBtn" onclick="openAddAreaModal()">+ إضافة منطقة</button>
@@ -1703,6 +1602,7 @@
         <span id="countLabel">منطقة في جميع الأفرع</span>
       </div>
     </div>
+
 
     <!-- Embedded Google Map -->
     <div class="map-section-card" id="deliveryMapCard">
@@ -1737,7 +1637,6 @@
     <div class="cards-grid" id="cardsGrid"></div>
   </div>
 
-  <!-- Menu Section -->
   <div id="menuSection" class="view-section hidden">
     <div class="search-wrapper">
       <span class="search-icon">🍽️</span>
@@ -1772,7 +1671,6 @@
     <div class="cards-grid" id="menuCardsGrid"></div>
   </div>
 
-  <!-- Troubleshoot Section -->
   <div id="troubleshootSection" class="view-section hidden">
     <div class="search-wrapper">
       <span class="search-icon">🛠️</span>
@@ -1807,7 +1705,6 @@
     <div class="cards-grid" id="troubleCardsGrid"></div>
   </div>
 
-  <!-- Custom Section View -->
   <div id="customSectionView" class="view-section hidden">
     <div class="search-wrapper">
       <span class="search-icon" id="customSectionSearchIcon">📌</span>
@@ -1842,7 +1739,6 @@
 
 <div class="toast" id="toast"></div>
 
-<!-- Modals -->
 <div class="modal-backdrop" id="areaModal">
   <div class="modal">
     <div class="modal-header">
@@ -2011,7 +1907,7 @@
       <button type="button" class="btn-m btn-m-light" onclick="closeManageSectionsModal()">إغلاق</button>
     </div>
     <div class="help-note">
-      يمكنك تعديل أسماء وأيقونات السكشنات الحالية أو ترتيبها، أو إضافة سكشنات جديدة بالكامل، أو حذف أي سكشن.
+      يمكنك تعديل أسماء وأيقونات السكشنات الحالية، أو إضافة سكشنات جديدة بالكامل، أو حذف أي سكشن.
     </div>
     <form id="addSectionForm" onsubmit="addNewSection(event)" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
       <input type="text" id="newSectionIconInput" class="form-control" style="width:74px; text-align:center;" value="📌" maxlength="4" title="أيقونة السكشن" />
@@ -2058,210 +1954,120 @@
   </div>
 </div>
 
-<!-- Enhanced Appearance, Colors, Icons, Font Color & Background Image Controls Modal -->
 <div class="modal-backdrop" id="appearanceModal">
-  <div class="modal">
+  <div class="modal" style="max-width:620px;">
     <div class="modal-header">
-      <h2>🎨 تخصيص الألوان، الأيقونات، الخط، والصورة الخلفية</h2>
+      <h2>🎨 تخصيص شامل للألوان والأيقونات والخط والخلفية</h2>
       <button type="button" class="btn-m btn-m-light" onclick="closeAppearanceModal()">إغلاق</button>
     </div>
     <form id="appearanceForm" onsubmit="saveAppearanceForm(event)">
       <div class="form-group">
         <label class="form-label">وضع الإضاءة</label>
         <div class="mode-toggle-group">
-          <button type="button" class="mode-toggle-btn" id="modeLightBtn" onclick="selectDarkMode(false)"><span>☀️</span><span>وضع فاتح</span></button>
-          <button type="button" class="mode-toggle-btn" id="modeDarkBtn" onclick="selectDarkMode(true)"><span>🌙</span><span>وضع داكن</span></button>
+          <button type="button" class="mode-toggle-btn" id="modeLightBtn" onclick="selectDarkMode(false)">☀️ وضع فاتح</button>
+          <button type="button" class="mode-toggle-btn" id="modeDarkBtn" onclick="selectDarkMode(true)">🌙 وضع داكن</button>
         </div>
       </div>
 
       <div class="grid-2-cols">
         <div class="form-group">
-          <label class="form-label" for="themeColorPicker">لون الثيم والتبويب النشط</label>
-          <div class="color-picker-row">
-            <input type="color" id="themeColorPicker" class="color-wheel-input" value="#0f172a" oninput="onColorSync('theme', this.value)" />
-            <input type="text" id="themeColorHexInput" class="form-control ltr" style="width:105px;" value="#0f172a" maxlength="7" oninput="onHexSync('theme', this.value)" />
-          </div>
-          <div class="preset-dots" style="margin-top:6px;">
-            <button type="button" class="preset-dot-btn" style="background:#0f766e" onclick="onColorSync('theme','#0f766e')"></button>
-            <button type="button" class="preset-dot-btn" style="background:#0f172a" onclick="onColorSync('theme','#0f172a')"></button>
-            <button type="button" class="preset-dot-btn" style="background:#2563eb" onclick="onColorSync('theme','#2563eb')"></button>
-            <button type="button" class="preset-dot-btn" style="background:#7c3aed" onclick="onColorSync('theme','#7c3aed')"></button>
-            <button type="button" class="preset-dot-btn" style="background:#dc2626" onclick="onColorSync('theme','#dc2626')"></button>
-          </div>
+          <label class="form-label">لون الثيم والأزرار النشطة</label>
+          <input type="color" id="themeColorPicker" class="color-wheel-input" style="width:100%;" oninput="previewAppearanceLive()" />
         </div>
-
         <div class="form-group">
-          <label class="form-label" for="textColorPicker">لون الخط الرئيسي للنصوص</label>
-          <div class="color-picker-row">
-            <input type="color" id="textColorPicker" class="color-wheel-input" value="#0f172a" oninput="onColorSync('text', this.value)" />
-            <input type="text" id="textColorHexInput" class="form-control ltr" style="width:105px;" value="#0f172a" maxlength="7" oninput="onHexSync('text', this.value)" />
-          </div>
-          <div class="preset-dots" style="margin-top:6px;">
-            <button type="button" class="preset-dot-btn" style="background:#0f172a" onclick="onColorSync('text','#0f172a')"></button>
-            <button type="button" class="preset-dot-btn" style="background:#f8fafc" onclick="onColorSync('text','#f8fafc')"></button>
-            <button type="button" class="preset-dot-btn" style="background:#1e3a8a" onclick="onColorSync('text','#1e3a8a')"></button>
-            <button type="button" class="preset-dot-btn" style="background:#065f46" onclick="onColorSync('text','#065f46')"></button>
-            <button type="button" class="preset-dot-btn" style="background:#7f1d1d" onclick="onColorSync('text','#7f1d1d')"></button>
-          </div>
+          <label class="form-label">لون الخط الرئيسي</label>
+          <input type="color" id="textColorPicker" class="color-wheel-input" style="width:100%;" oninput="previewAppearanceLive()" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">لون الخط الفرعي</label>
+          <input type="color" id="mutedColorPicker" class="color-wheel-input" style="width:100%;" oninput="previewAppearanceLive()" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">لون خلفية الموقع</label>
+          <input type="color" id="bgColorPicker" class="color-wheel-input" style="width:100%;" oninput="previewAppearanceLive()" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">لون البطاقات والتبويبات</label>
+          <input type="color" id="cardColorPicker" class="color-wheel-input" style="width:100%;" oninput="previewAppearanceLive()" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">لون الأيقونات</label>
+          <input type="color" id="iconColorPicker" class="color-wheel-input" style="width:100%;" oninput="previewAppearanceLive()" />
         </div>
       </div>
 
       <div class="grid-2-cols">
         <div class="form-group">
-          <label class="form-label" for="iconColorPicker">لون جميع الأيقونات والرموز</label>
-          <div class="color-picker-row">
-            <input type="color" id="iconColorPicker" class="color-wheel-input" value="#0f172a" oninput="onColorSync('icon', this.value)" />
-            <input type="text" id="iconColorHexInput" class="form-control ltr" style="width:105px;" value="#0f172a" maxlength="7" oninput="onHexSync('icon', this.value)" />
-          </div>
-          <div class="preset-dots" style="margin-top:6px;">
-            <button type="button" class="preset-dot-btn" style="background:#0f766e" onclick="onColorSync('icon','#0f766e')"></button>
-            <button type="button" class="preset-dot-btn" style="background:#f59e0b" onclick="onColorSync('icon','#f59e0b')"></button>
-            <button type="button" class="preset-dot-btn" style="background:#2563eb" onclick="onColorSync('icon','#2563eb')"></button>
-            <button type="button" class="preset-dot-btn" style="background:#ec4899" onclick="onColorSync('icon','#ec4899')"></button>
-            <button type="button" class="preset-dot-btn" style="background:#10b981" onclick="onColorSync('icon','#10b981')"></button>
-          </div>
+          <label class="form-label">شفافية البطاقات (<span id="cardAlphaVal">72</span>%)</label>
+          <input type="range" id="cardAlphaRange" min="15" max="100" value="72" class="form-control" oninput="previewAppearanceLive()" />
         </div>
-
         <div class="form-group">
-          <label class="form-label" for="cardBgColorPicker">لون خلفية البطاقات والتبويبات</label>
-          <div class="color-picker-row">
-            <input type="color" id="cardBgColorPicker" class="color-wheel-input" value="#ffffff" oninput="onColorSync('cardBg', this.value)" />
-            <input type="text" id="cardBgColorHexInput" class="form-control ltr" style="width:105px;" value="#ffffff" maxlength="7" oninput="onHexSync('cardBg', this.value)" />
-          </div>
-          <div class="preset-dots" style="margin-top:6px;">
-            <button type="button" class="preset-dot-btn" style="background:#ffffff" onclick="onColorSync('cardBg','#ffffff')"></button>
-            <button type="button" class="preset-dot-btn" style="background:#1e293b" onclick="onColorSync('cardBg','#1e293b')"></button>
-            <button type="button" class="preset-dot-btn" style="background:#f0fdfa" onclick="onColorSync('cardBg','#f0fdfa')"></button>
-            <button type="button" class="preset-dot-btn" style="background:#fefce8" onclick="onColorSync('cardBg','#fefce8')"></button>
-          </div>
+          <label class="form-label">ضبابية البطاقات (<span id="cardBlurVal">14</span>px)</label>
+          <input type="range" id="cardBlurRange" min="0" max="30" value="14" class="form-control" oninput="previewAppearanceLive()" />
         </div>
       </div>
+
+      <hr style="margin:14px 0; border-color:var(--border);" />
 
       <div class="form-group">
-        <label class="form-label" for="bgImageInput">التحكم بالصورة الخلفية (رابط صورة أو رفع ملف من الجهاز)</label>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <input type="text" id="bgImageInput" class="form-control ltr" style="flex:1; min-width:200px;" placeholder="https://example.com/bg.jpg أو data:image/..." oninput="livePreviewAppearance()" />
-          <label class="btn-m btn-m-primary" style="cursor:pointer; margin:0;">
-            <span>📁</span>
-            <span>رفع صورة</span>
-            <input type="file" id="bgImageFileInput" accept="image/*" style="display:none;" onchange="handleBgFileUpload(event)" />
-          </label>
-          <button type="button" class="btn-m btn-m-danger" onclick="clearBackgroundImage()">إزالة الصورة</button>
-        </div>
-
-        <div class="bg-preview-box" id="bgPreviewBox">
-          <span id="bgPreviewPlaceholder">معاينة الصورة الخلفية وتأثيراتها</span>
-          <img id="bgPreviewImg" style="display:none;" alt="معاينة الخلفية" />
-        </div>
+        <label class="form-label">صورة الخلفية (رابط URL أو رفع ملف من جهازك)</label>
+        <input type="text" id="bgImageUrlInput" class="form-control ltr" placeholder="https://example.com/bg.jpg" oninput="previewAppearanceLive()" />
+        <input type="file" id="bgImageFileInput" accept="image/*" class="form-control" style="margin-top:8px;" onchange="handleBgFileUpload(event)" />
       </div>
 
       <div class="grid-2-cols">
         <div class="form-group">
-          <label class="form-label" for="bgSizeSelect">احتواء / مقاس الصورة (Background Size)</label>
-          <select id="bgSizeSelect" class="form-control" onchange="livePreviewAppearance()">
-            <option value="cover">تغطية كاملة (cover)</option>
-            <option value="contain">احتواء كامل (contain)</option>
-            <option value="100% 100%">مطابقة الأبعاد (100% 100%)</option>
-            <option value="auto">حجم أصلي (auto)</option>
+          <label class="form-label">حجم الصورة (Size)</label>
+          <select id="bgSizeSelect" class="form-control" onchange="previewAppearanceLive()">
+            <option value="cover">تغطية كاملة (Cover)</option>
+            <option value="contain">احتواء كامل (Contain)</option>
+            <option value="auto">حجم أصلي (Auto)</option>
           </select>
         </div>
-
         <div class="form-group">
-          <label class="form-label" for="bgPosSelect">موضع الصورة (Background Position)</label>
-          <select id="bgPosSelect" class="form-control" onchange="livePreviewAppearance()">
-            <option value="center center">وسط (Center)</option>
-            <option value="top center">أعلى الوسط (Top)</option>
-            <option value="bottom center">أسفل الوسط (Bottom)</option>
-            <option value="left center">يسار (Left)</option>
-            <option value="right center">يمين (Right)</option>
+          <label class="form-label">موضع الصورة (Position)</label>
+          <select id="bgPosSelect" class="form-control" onchange="previewAppearanceLive()">
+            <option value="center center">المنتصف</option>
+            <option value="top center">أعلى</option>
+            <option value="bottom center">أسفل</option>
+            <option value="right center">يمين</option>
+            <option value="left center">يسار</option>
           </select>
         </div>
-      </div>
-
-      <div class="grid-2-cols">
         <div class="form-group">
-          <label class="form-label" for="bgRepeatSelect">تكرار الصورة (Background Repeat)</label>
-          <select id="bgRepeatSelect" class="form-control" onchange="livePreviewAppearance()">
-            <option value="no-repeat">بدون تكرار (no-repeat)</option>
-            <option value="repeat">تكرار كامل (repeat)</option>
-            <option value="repeat-x">تكرار أفقي (repeat-x)</option>
-            <option value="repeat-y">تكرار عمودي (repeat-y)</option>
+          <label class="form-label">تكرار الصورة (Repeat)</label>
+          <select id="bgRepeatSelect" class="form-control" onchange="previewAppearanceLive()">
+            <option value="no-repeat">بدون تكرار</option>
+            <option value="repeat">تكرار</option>
           </select>
         </div>
-
         <div class="form-group">
-          <label class="form-label" for="bgAttachSelect">ثبات الصورة أثناء التمرير</label>
-          <select id="bgAttachSelect" class="form-control" onchange="livePreviewAppearance()">
-            <option value="fixed">ثابتة (Fixed)</option>
-            <option value="scroll">تتحرك مع الصفحة (Scroll)</option>
-          </select>
+          <label class="form-label">تعتيم الطبقة فوق الصورة (<span id="overlayAlphaVal">45</span>%)</label>
+          <input type="range" id="overlayAlphaRange" min="0" max="90" value="45" class="form-control" oninput="previewAppearanceLive()" />
         </div>
-      </div>
-
-      <div class="grid-2-cols">
         <div class="form-group">
-          <label class="form-label">شفافية الصورة الخلفية</label>
-          <div class="range-row">
-            <input type="range" id="bgOpacityRange" min="5" max="100" step="1" value="100" oninput="livePreviewAppearance()" />
-            <span class="range-val" id="bgOpacityVal">100%</span>
-          </div>
+          <label class="form-label">سطوع الصورة (<span id="bgBrightnessVal">100</span>%)</label>
+          <input type="range" id="bgBrightnessRange" min="30" max="170" value="100" class="form-control" oninput="previewAppearanceLive()" />
         </div>
-
         <div class="form-group">
-          <label class="form-label">طبقة التعتيم / التفتيح فوق الخلفية</label>
-          <div class="range-row">
-            <input type="range" id="overlayOpacityRange" min="0" max="95" step="1" value="45" oninput="livePreviewAppearance()" />
-            <span class="range-val" id="overlayOpacityVal">45%</span>
-          </div>
+          <label class="form-label">تباين الصورة (<span id="bgContrastVal">100</span>%)</label>
+          <input type="range" id="bgContrastRange" min="50" max="170" value="100" class="form-control" oninput="previewAppearanceLive()" />
         </div>
-      </div>
-
-      <div class="grid-2-cols">
         <div class="form-group">
-          <label class="form-label">سطوع الصورة الخلفية</label>
-          <div class="range-row">
-            <input type="range" id="bgBrightnessRange" min="30" max="170" step="1" value="100" oninput="livePreviewAppearance()" />
-            <span class="range-val" id="bgBrightnessVal">100%</span>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">تباين / تشبع الصورة الخلفية</label>
-          <div class="range-row">
-            <input type="range" id="bgContrastRange" min="40" max="180" step="1" value="100" oninput="livePreviewAppearance()" />
-            <span class="range-val" id="bgContrastVal">100%</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="grid-2-cols">
-        <div class="form-group">
-          <label class="form-label">ضبابية (Blur) الصورة الخلفية</label>
-          <div class="range-row">
-            <input type="range" id="bgBlurRange" min="0" max="24" step="1" value="0" oninput="livePreviewAppearance()" />
-            <span class="range-val" id="bgBlurVal">0px</span>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">شفافية البطاقات الزجاجية</label>
-          <div class="range-row">
-            <input type="range" id="cardOpacityRange" min="15" max="100" step="1" value="72" oninput="livePreviewAppearance()" />
-            <span class="range-val" id="cardOpacityVal">72%</span>
-          </div>
+          <label class="form-label">ضبابية الخلفية (<span id="bgBlurVal">0</span>px)</label>
+          <input type="range" id="bgBlurRange" min="0" max="20" value="0" class="form-control" oninput="previewAppearanceLive()" />
         </div>
       </div>
 
       <div class="modal-actions">
         <button type="submit" class="btn-m btn-m-success">💾 حفظ ونشر للجميع</button>
-        <button type="button" class="btn-m btn-m-danger" onclick="resetAppearanceToDefault()">↩️ إعادة ضبط المظهر</button>
+        <button type="button" class="btn-m btn-m-danger" onclick="resetAppearanceDefault()">↩️ استعادة الافتراضي</button>
         <button type="button" class="btn-m btn-m-light" onclick="closeAppearanceModal()">إلغاء</button>
       </div>
     </form>
   </div>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
   const STORAGE_KEY = "delivery_rates_custom_v1";
   const MENU_STORAGE_KEY = "restaurant_menu_items_v1";
@@ -2285,11 +2091,10 @@
   let editingMenuRef = null;
   let editingTroubleRef = null;
   let editingCustomCardRef = null;
-
   let activeMainSection = "nearest";
 
   const DEFAULT_SECTIONS = [
-    { id: "nearest", name: "أقرب فرع", icon: "📍", type: "builtin" },
+    { id: "nearest", name: "أقرب فرع - الموصلي", icon: "📍", type: "builtin" },
     { id: "delivery", name: "التوصيل والأفرع", icon: "🛵", type: "builtin" },
     { id: "menu", name: "الأصناف ومحتوياتها", icon: "🍽️", type: "builtin" },
     { id: "troubleshoot", name: "دليل حل المشاكل", icon: "🛠️", type: "builtin" }
@@ -2479,21 +2284,7 @@
     { area: "أم العمد", branch: "المقابلين", price: 7.00 },
     { area: "ام الكندم", branch: "المقابلين", price: 3.50 },
     { area: "الأندلسية", branch: "المقابلين", price: 7.00 }
-];
-
-  const MOUSALI_BRANCHES = [
-    { name: "شاورما وفروج الموصلي فرع عبدالله غوشه", lat: 31.963355, lng: 35.856287 },
-    { name: "AlMousali Restaurant AlJubeiha", lat: 32.028537, lng: 35.868590 },
-    { name: "شاورما وفروج الموصلي", lat: 31.957658, lng: 35.867448 },
-    { name: "شاورما وفروج الموصلي فرع دابوق", lat: 31.997810, lng: 35.830118 },
-    { name: "شاورما وفروج الموصلي فرع شارع المدينة المنورة", lat: 31.995669, lng: 35.871372 },
-    { name: "شاورما وفروج الموصلي فرع المقابلين", lat: 31.918405, lng: 35.906491 }
   ];
-
-  let nearestMap = null;
-  let nearestUserMarker = null;
-  let nearestRouteLine = null;
-  let nearestMapInitialized = false;
 
   let activeData = loadSavedData();
   let menuItems = loadSavedMenu();
@@ -2511,12 +2302,7 @@
       const raw = localStorage.getItem(SECTIONS_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          if (!parsed.some(s => s.id === "nearest") && parsed.some(s => s.id === "delivery")) {
-            return [{ id: "nearest", name: "أقرب فرع", icon: "📍", type: "builtin" }, ...parsed];
-          }
-          return parsed;
-        }
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
     } catch (e) {}
     return DEFAULT_SECTIONS.map(s => ({ ...s }));
@@ -2560,7 +2346,7 @@
   }
 
   function getSectionItemCount(secId) {
-    if (secId === "nearest") return MOUSALI_BRANCHES.length;
+    if (secId === "nearest") return 6;
     if (secId === "delivery") return activeData.length;
     if (secId === "menu") return menuItems.length;
     if (secId === "troubleshoot") return troubleItems.length;
@@ -2590,21 +2376,27 @@
     }).join("");
   }
 
+  function hexToRgbStr(hex) {
+    const clean = (hex || "#ffffff").replace("#", "");
+    if (clean.length !== 6) return "255, 255, 255";
+    return `${parseInt(clean.slice(0,2),16)}, ${parseInt(clean.slice(2,4),16)}, ${parseInt(clean.slice(4,6),16)}`;
+  }
+
   function getDefaultAppearance() {
     return {
       darkMode: false,
       accentColor: "#0f172a",
-      textColor: "",
-      iconColor: "",
-      cardBgColor: "",
+      textColor: "#0f172a",
+      mutedColor: "#64748b",
+      bgColor: "#f1f5f9",
+      cardColor: "#ffffff",
+      iconColor: "#0f766e",
       cardOpacity: 72,
       cardBlur: 14,
       bgImage: "",
       bgSize: "cover",
       bgPos: "center center",
       bgRepeat: "no-repeat",
-      bgAttach: "fixed",
-      bgOpacity: 100,
       overlayOpacity: 45,
       bgBrightness: 100,
       bgContrast: 100,
@@ -2634,191 +2426,993 @@
     return luminance > 0.62 ? "#0f172a" : "#ffffff";
   }
 
-  function hexToRgbTuple(hex) {
-    const clean = (hex || "#ffffff").replace("#", "");
-    if (clean.length !== 6) return null;
-    const r = parseInt(clean.substring(0, 2), 16);
-    const g = parseInt(clean.substring(2, 4), 16);
-    const b = parseInt(clean.substring(4, 6), 16);
-    if ([r, g, b].some(isNaN)) return null;
-    return `${r}, ${g}, ${b}`;
-  }
-
   function applySiteAppearance(appCfg) {
     const cfg = { ...getDefaultAppearance(), ...(appCfg || siteAppearance) };
-    if (cfg.darkMode) document.body.setAttribute("data-mode", "dark");
-    else document.body.removeAttribute("data-mode");
-
-    const rootStyle = document.documentElement.style;
-    const accent = cfg.accentColor || "#0f172a";
-    rootStyle.setProperty("--accent-color", accent);
-    rootStyle.setProperty("--dark-pill", accent);
-    rootStyle.setProperty("--accent-text", getContrastTextColor(accent));
-
-    if (cfg.textColor && /^#[0-9a-fA-F]{6}$/.test(cfg.textColor)) {
-      rootStyle.setProperty("--text-main", cfg.textColor);
-    } else {
-      rootStyle.setProperty("--text-main", cfg.darkMode ? "#f8fafc" : "#0f172a");
-    }
-
-    if (cfg.iconColor && /^#[0-9a-fA-F]{6}$/.test(cfg.iconColor)) {
-      rootStyle.setProperty("--icon-color", cfg.iconColor);
-    } else {
-      rootStyle.setProperty("--icon-color", cfg.darkMode ? "#f8fafc" : accent);
-    }
-
-    const cardAlpha = (Number(cfg.cardOpacity) / 100).toFixed(2);
-    if (cfg.cardBgColor && /^#[0-9a-fA-F]{6}$/.test(cfg.cardBgColor)) {
-      const rgbTuple = hexToRgbTuple(cfg.cardBgColor);
-      rootStyle.setProperty("--card-bg-override", `rgba(${rgbTuple}, ${cardAlpha})`);
-    } else {
-      rootStyle.setProperty("--card-bg-override", "");
-    }
-
-    rootStyle.setProperty("--card-alpha", cardAlpha);
-    rootStyle.setProperty("--card-blur", `${cfg.cardBlur}px`);
-
-    const overlayAlpha = (Number(cfg.overlayOpacity) / 100).toFixed(2);
-    const baseRgb = cfg.darkMode ? "11, 17, 32" : "241, 245, 249";
-    rootStyle.setProperty("--bg-overlay", `rgba(${baseRgb}, ${overlayAlpha})`);
-
+    document.body.toggleAttribute("data-mode", Boolean(cfg.darkMode));
+    const r = document.documentElement.style;
+    r.setProperty("--accent-color", cfg.accentColor);
+    r.setProperty("--dark-pill", cfg.accentColor);
+    r.setProperty("--accent-text", getContrastTextColor(cfg.accentColor));
+    r.setProperty("--text-main", cfg.textColor);
+    r.setProperty("--text-muted", cfg.mutedColor);
+    r.setProperty("--bg", cfg.bgColor);
+    r.setProperty("--surface", cfg.cardColor);
+    r.setProperty("--surface-rgb", hexToRgbStr(cfg.cardColor));
+    r.setProperty("--icon-color", cfg.iconColor);
+    r.setProperty("--card-alpha", (cfg.cardOpacity / 100).toFixed(2));
+    r.setProperty("--card-blur", `${cfg.cardBlur}px`);
+    r.setProperty("--bg-size", cfg.bgSize);
+    r.setProperty("--bg-pos", cfg.bgPos);
+    r.setProperty("--bg-repeat", cfg.bgRepeat);
+    r.setProperty("--bg-brightness", `${cfg.bgBrightness}%`);
+    r.setProperty("--bg-contrast", `${cfg.bgContrast}%`);
+    r.setProperty("--bg-blur", `${cfg.bgBlur}px`);
+    const baseRgb = cfg.darkMode ? "11, 17, 32" : hexToRgbStr(cfg.bgColor);
+    r.setProperty("--bg-overlay", `rgba(${baseRgb}, ${(cfg.overlayOpacity / 100).toFixed(2)})`);
     const bg = (cfg.bgImage || "").trim();
-    rootStyle.setProperty("--bg-image", bg ? `url("${bg.replace(/"/g, '\"')}")` : "none");
-    rootStyle.setProperty("--bg-size", cfg.bgSize || "cover");
-    rootStyle.setProperty("--bg-pos", cfg.bgPos || "center center");
-    rootStyle.setProperty("--bg-repeat", cfg.bgRepeat || "no-repeat");
-    rootStyle.setProperty("--bg-attachment", cfg.bgAttach || "fixed");
-    rootStyle.setProperty("--bg-opacity", (Number(cfg.bgOpacity ?? 100) / 100).toFixed(2));
-    rootStyle.setProperty("--bg-brightness", `${cfg.bgBrightness ?? 100}%`);
-    rootStyle.setProperty("--bg-contrast", `${cfg.bgContrast ?? 100}%`);
-    rootStyle.setProperty("--bg-blur", `${cfg.bgBlur ?? 0}px`);
+    r.setProperty("--bg-image", bg ? `url("${bg.replace(/"/g, '\"')}")` : "none");
   }
 
-  function triggerSectionAnimation(sectionEl) {
-    if (!sectionEl) return;
-    sectionEl.classList.remove("section-animating");
-    void sectionEl.offsetWidth;
-    sectionEl.classList.add("section-animating");
+  function handleBgFileUpload(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      document.getElementById("bgImageUrlInput").value = reader.result;
+      previewAppearanceLive();
+    };
+    reader.readAsDataURL(file);
   }
 
-  function switchMainSection(sectionId) {
-    activeMainSection = sectionId;
+  function readAppearanceInputs() {
+    return {
+      darkMode: tempDarkMode,
+      accentColor: document.getElementById("themeColorPicker").value,
+      textColor: document.getElementById("textColorPicker").value,
+      mutedColor: document.getElementById("mutedColorPicker").value,
+      bgColor: document.getElementById("bgColorPicker").value,
+      cardColor: document.getElementById("cardColorPicker").value,
+      iconColor: document.getElementById("iconColorPicker").value,
+      cardOpacity: Number(document.getElementById("cardAlphaRange").value),
+      cardBlur: Number(document.getElementById("cardBlurRange").value),
+      bgImage: document.getElementById("bgImageUrlInput").value.trim(),
+      bgSize: document.getElementById("bgSizeSelect").value,
+      bgPos: document.getElementById("bgPosSelect").value,
+      bgRepeat: document.getElementById("bgRepeatSelect").value,
+      overlayOpacity: Number(document.getElementById("overlayAlphaRange").value),
+      bgBrightness: Number(document.getElementById("bgBrightnessRange").value),
+      bgContrast: Number(document.getElementById("bgContrastRange").value),
+      bgBlur: Number(document.getElementById("bgBlurRange").value)
+    };
+  }
+
+  function previewAppearanceLive() {
+    const cfg = readAppearanceInputs();
+    document.getElementById("cardAlphaVal").textContent = cfg.cardOpacity;
+    document.getElementById("cardBlurVal").textContent = cfg.cardBlur;
+    document.getElementById("overlayAlphaVal").textContent = cfg.overlayOpacity;
+    document.getElementById("bgBrightnessVal").textContent = cfg.bgBrightness;
+    document.getElementById("bgContrastVal").textContent = cfg.bgContrast;
+    document.getElementById("bgBlurVal").textContent = cfg.bgBlur;
+    applySiteAppearance(cfg);
+  }
+
+  function openAppearanceModal() {
+    const cfg = { ...getDefaultAppearance(), ...siteAppearance };
+    tempDarkMode = Boolean(cfg.darkMode);
+    document.getElementById("modeLightBtn").classList.toggle("active", !tempDarkMode);
+    document.getElementById("modeDarkBtn").classList.toggle("active", tempDarkMode);
+    document.getElementById("themeColorPicker").value = cfg.accentColor;
+    document.getElementById("textColorPicker").value = cfg.textColor;
+    document.getElementById("mutedColorPicker").value = cfg.mutedColor;
+    document.getElementById("bgColorPicker").value = cfg.bgColor;
+    document.getElementById("cardColorPicker").value = cfg.cardColor;
+    document.getElementById("iconColorPicker").value = cfg.iconColor;
+    document.getElementById("cardAlphaRange").value = cfg.cardOpacity;
+    document.getElementById("cardBlurRange").value = cfg.cardBlur;
+    document.getElementById("bgImageUrlInput").value = cfg.bgImage || "";
+    document.getElementById("bgSizeSelect").value = cfg.bgSize;
+    document.getElementById("bgPosSelect").value = cfg.bgPos;
+    document.getElementById("bgRepeatSelect").value = cfg.bgRepeat;
+    document.getElementById("overlayAlphaRange").value = cfg.overlayOpacity;
+    document.getElementById("bgBrightnessRange").value = cfg.bgBrightness;
+    document.getElementById("bgContrastRange").value = cfg.bgContrast;
+    document.getElementById("bgBlurRange").value = cfg.bgBlur;
+    previewAppearanceLive();
+    document.getElementById("appearanceModal").classList.add("open");
+  }
+
+  function closeAppearanceModal() {
+    applySiteAppearance(siteAppearance);
+    document.getElementById("appearanceModal").classList.remove("open");
+  }
+
+  function selectDarkMode(d) {
+    tempDarkMode = d;
+    document.getElementById("modeLightBtn").classList.toggle("active", !d);
+    document.getElementById("modeDarkBtn").classList.toggle("active", d);
+    previewAppearanceLive();
+  }
+
+  function saveAppearanceForm(e) {
+    e.preventDefault();
+    siteAppearance = readAppearanceInputs();
+    saveAppearanceToStorage();
+    applySiteAppearance(siteAppearance);
+    document.getElementById("appearanceModal").classList.remove("open");
+    showToast("تم حفظ إعدادات المظهر والألوان");
+    pushDataToCloud(false);
+  }
+
+  function resetAppearanceDefault() {
+    siteAppearance = getDefaultAppearance();
+    saveAppearanceToStorage();
+    applySiteAppearance(siteAppearance);
+    openAppearanceModal();
+    showToast("تمت استعادة المظهر الافتراضي");
+  }
+
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+  }
+
+  function setSyncIndicator(ok, text) {
+    const dot = document.getElementById("syncDot");
+    const lbl = document.getElementById("syncStatusText");
+    if (dot) dot.style.background = ok ? "#10b981" : "#f59e0b";
+    if (lbl && text) lbl.textContent = text;
+  }
+
+  function loadSavedData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {}
+    return DEFAULT_DATA.map(d => ({ ...d }));
+  }
+
+  function saveDataToStorage() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(activeData));
+    renderMainTabs();
+  }
+
+  function loadSavedMenu() {
+    try {
+      const raw = localStorage.getItem(MENU_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (e) {}
+    return [];
+  }
+
+  function saveMenuToStorage() {
+    localStorage.setItem(MENU_STORAGE_KEY, JSON.stringify(menuItems));
+    renderMainTabs();
+  }
+
+  function handleSecretTap() {
+    secretTapCount++;
+    clearTimeout(secretTapTimer);
+    secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1800);
+    if (secretTapCount >= 5) {
+      secretTapCount = 0;
+      isAdminUnlocked = !isAdminUnlocked;
+      applyAdminUI();
+      showToast(isAdminUnlocked ? "تم تفعيل وضع الإدارة" : "تم إغلاق وضع الإدارة");
+    }
+  }
+
+  function handleMenuCountTap() {
+    handleSecretTap();
+  }
+
+  function applyAdminUI() {
+    document.body.classList.toggle("admin-mode", isAdminUnlocked);
+    document.querySelectorAll(".admin-toolbar-btn").forEach(btn => {
+      btn.classList.toggle("visible", isAdminUnlocked);
+    });
+  }
+
+  function switchMainSection(secId) {
+    activeMainSection = secId;
     renderMainTabs();
 
-    const nearestEl = document.getElementById("nearestSection");
-    const delEl = document.getElementById("deliverySection");
-    const menuEl = document.getElementById("menuSection");
-    const troubleEl = document.getElementById("troubleshootSection");
-    const customEl = document.getElementById("customSectionView");
+    const builtinIds = ["nearest", "delivery", "menu", "troubleshoot"];
+    builtinIds.forEach(id => {
+      const el = document.getElementById(id + "Section");
+      if (el) {
+        const show = (id === secId);
+        el.classList.toggle("hidden", !show);
+        if (show) {
+          el.classList.remove("section-animating");
+          void el.offsetWidth;
+          el.classList.add("section-animating");
+        }
+      }
+    });
 
-    nearestEl.classList.add("hidden");
-    delEl.classList.add("hidden");
-    menuEl.classList.add("hidden");
-    troubleEl.classList.add("hidden");
-    customEl.classList.add("hidden");
-
-    if (sectionId === "nearest") {
-      nearestEl.classList.remove("hidden");
-      initNearestBranchMap();
-      setTimeout(() => {
-        if (nearestMap) nearestMap.invalidateSize();
-      }, 80);
-      triggerSectionAnimation(nearestEl);
-    } else if (sectionId === "delivery") {
-      delEl.classList.remove("hidden");
-      renderChips();
-      renderCards();
-      triggerSectionAnimation(delEl);
-    } else if (sectionId === "menu") {
-      menuEl.classList.remove("hidden");
-      renderMenuChips();
-      renderMenuCards();
-      triggerSectionAnimation(menuEl);
-    } else if (sectionId === "troubleshoot") {
-      troubleEl.classList.remove("hidden");
-      renderTroubleChips();
-      renderTroubleCards();
-      triggerSectionAnimation(troubleEl);
-    } else {
-      const secObj = sectionsConfig.find(s => s.id === sectionId);
-      if (secObj) {
-        customEl.classList.remove("hidden");
-        document.getElementById("customSectionSearchIcon").textContent = secObj.icon || "📌";
-        document.getElementById("customSectionSearchInput").placeholder = `ابحث في قسم ${secObj.name}...`;
-        document.getElementById("customSectionSubtitle").textContent = `محتويات وكاردات قسم: ${secObj.name}`;
+    const customView = document.getElementById("customSectionView");
+    if (customView) {
+      const isCustom = !builtinIds.includes(secId);
+      customView.classList.toggle("hidden", !isCustom);
+      if (isCustom) {
+        customView.classList.remove("section-animating");
+        void customView.offsetWidth;
+        customView.classList.add("section-animating");
+        const secObj = sectionsConfig.find(s => s.id === secId);
+        if (secObj) {
+          document.getElementById("customSectionSearchIcon").textContent = secObj.icon || "📌";
+          document.getElementById("customSectionSubtitle").textContent = "محتويات وكاردات قسم: " + secObj.name;
+        }
         renderCustomSectionCards();
-        triggerSectionAnimation(customEl);
       }
     }
+
+    if (secId === "nearest") {
+      initNearestBranchMap();
+      setTimeout(() => {
+        if (nearestMapInstance) nearestMapInstance.invalidateSize();
+      }, 150);
+    }
   }
 
-  function updateTopTabCounts() {
-    renderMainTabs();
+  function copyCardText(text, btn) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+    if (btn) {
+      btn.classList.add("copied");
+      const orig = btn.innerHTML;
+      btn.innerHTML = "<span>✓</span><span>تم النسخ</span>";
+      setTimeout(() => {
+        btn.classList.remove("copied");
+        btn.innerHTML = orig;
+      }, 1400);
+    }
+    showToast("تم النسخ إلى الحافظة");
   }
+
+  function renderChips() {
+    const bar = document.getElementById("filtersBar");
+    if (!bar) return;
+    const branches = ["الكل", ...Object.keys(BRANCH_COLORS)];
+    bar.innerHTML = branches.map(b => {
+      const count = b === "الكل" ? activeData.length : activeData.filter(d => d.branch === b).length;
+      const dot = b === "الكل" ? "" : `<span class="chip-dot" style="background:${BRANCH_COLORS[b] || '#64748b'}"></span>`;
+      return `<button type="button" class="chip ${selectedBranch === b ? 'active' : ''}" onclick="selectBranchFilter('${escapeHtml(b)}')">${dot}<span>${escapeHtml(b)}</span><span class="chip-count">${count}</span></button>`;
+    }).join("");
+  }
+
+  function selectBranchFilter(b) {
+    selectedBranch = b;
+    renderChips();
+    renderCards();
+  }
+
+  function renderCards() {
+    const grid = document.getElementById("cardsGrid");
+    if (!grid) return;
+    const q = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
+    let list = activeData.map((item, idx) => ({ ...item, _idx: idx }));
+    if (selectedBranch !== "الكل") {
+      list = list.filter(d => d.branch === selectedBranch);
+    }
+    if (q) {
+      list = list.filter(d => d.area.toLowerCase().includes(q) || d.branch.toLowerCase().includes(q));
+    }
+    list.sort((a, b) => a.price - b.price || a.area.localeCompare(b.area, "ar"));
+
+    const badge = document.getElementById("totalBadge");
+    const lbl = document.getElementById("countLabel");
+    if (badge) badge.textContent = list.length;
+    if (lbl) lbl.textContent = selectedBranch === "الكل" ? "منطقة في جميع الأفرع" : `منطقة في فرع ${selectedBranch}`;
+
+    if (!list.length) {
+      grid.innerHTML = `<div class="empty-state">لا توجد مناطق مطابقة لبحثك حالياً.</div>`;
+      return;
+    }
+
+    const minPriceByArea = {};
+    list.forEach(d => {
+      if (minPriceByArea[d.area] === undefined || d.price < minPriceByArea[d.area]) {
+        minPriceByArea[d.area] = d.price;
+      }
+    });
+
+    grid.innerHTML = list.map((item, i) => {
+      const color = BRANCH_COLORS[item.branch] || "#64748b";
+      const isBest = q && item.price === minPriceByArea[item.area];
+      const copyStr = `${item.area} - فرع ${item.branch}: ${Number(item.price).toFixed(2)} دينار`;
+      return `
+        <div class="area-card ${isBest ? 'recommended' : ''}" style="--stagger-idx:${Math.min(i, 15)}">
+          <div class="card-top">
+            <div class="card-info">
+              <div class="tags-row">
+                <span class="branch-pill"><span class="chip-dot" style="background:${color}"></span><span>فرع ${escapeHtml(item.branch)}</span></span>
+                ${isBest ? '<span class="best-pill">الأقرب / الأقل تكلفة</span>' : ''}
+              </div>
+              <div class="area-name">${escapeHtml(item.area)}</div>
+            </div>
+            <div class="price-box">
+              <div class="price-num">${Number(item.price).toFixed(2)}</div>
+              <div class="price-currency">دينار</div>
+            </div>
+          </div>
+          <div class="card-bottom">
+            <div class="card-actions-left">
+              <button type="button" class="copy-btn" onclick="copyCardText('${escapeHtml(copyStr)}', this)"><span>📋</span><span>نسخ التسعيرة</span></button>
+              <button type="button" class="card-edit-btn" onclick="openEditAreaModal(${item._idx})">✏️ تعديل</button>
+              <button type="button" class="card-del-btn" onclick="deleteArea(${item._idx})">🗑️ حذف</button>
+            </div>
+            <span class="coverage-text">تغطية معتمدة</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function clearSearch() {
+    const inp = document.getElementById("searchInput");
+    if (inp) inp.value = "";
+    renderCards();
+  }
+
+  function openAddAreaModal() {
+    editingItemRef = null;
+    document.getElementById("areaModalTitle").textContent = "➕ إضافة منطقة جديدة";
+    document.getElementById("areaNameInput").value = "";
+    document.getElementById("areaBranchSelect").value = "المدينة المنورة";
+    document.getElementById("areaPriceInput").value = "2.00";
+    document.getElementById("areaModal").classList.add("open");
+  }
+
+  function openEditAreaModal(idx) {
+    const item = activeData[idx];
+    if (!item) return;
+    editingItemRef = idx;
+    document.getElementById("areaModalTitle").textContent = "✏️ تعديل المنطقة";
+    document.getElementById("areaNameInput").value = item.area;
+    document.getElementById("areaBranchSelect").value = item.branch;
+    document.getElementById("areaPriceInput").value = item.price;
+    document.getElementById("areaModal").classList.add("open");
+  }
+
+  function closeAreaModal() {
+    document.getElementById("areaModal").classList.remove("open");
+  }
+
+  function saveAreaForm(e) {
+    e.preventDefault();
+    const area = document.getElementById("areaNameInput").value.trim();
+    const branch = document.getElementById("areaBranchSelect").value;
+    const price = parseFloat(document.getElementById("areaPriceInput").value);
+    if (!area || isNaN(price)) return;
+    if (editingItemRef !== null) {
+      activeData[editingItemRef] = { area, branch, price };
+    } else {
+      activeData.push({ area, branch, price });
+    }
+    saveDataToStorage();
+    renderChips();
+    renderCards();
+    renderManageList();
+    closeAreaModal();
+    showToast("تم حفظ المنطقة");
+  }
+
+  function deleteArea(idx) {
+    if (!confirm("حذف هذه المنطقة؟")) return;
+    activeData.splice(idx, 1);
+    saveDataToStorage();
+    renderChips();
+    renderCards();
+    renderManageList();
+    showToast("تم حذف المنطقة");
+  }
+
+  function openManageModal() {
+    renderManageList();
+    document.getElementById("manageModal").classList.add("open");
+  }
+
+  function closeManageModal() {
+    document.getElementById("manageModal").classList.remove("open");
+  }
+
+  function renderManageList() {
+    const box = document.getElementById("manageList");
+    if (!box) return;
+    const q = (document.getElementById("manageFilterInput")?.value || "").trim().toLowerCase();
+    const rows = activeData.map((d, idx) => ({ ...d, idx })).filter(d => !q || d.area.toLowerCase().includes(q) || d.branch.toLowerCase().includes(q));
+    box.innerHTML = rows.map(r => `
+      <div class="manage-row">
+        <div>
+          <div class="manage-meta">${escapeHtml(r.area)} (${Number(r.price).toFixed(2)} د)</div>
+          <div class="manage-sub">فرع ${escapeHtml(r.branch)}</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn-m btn-m-light" onclick="openEditAreaModal(${r.idx})">✏️</button>
+          <button type="button" class="btn-m btn-m-danger" onclick="deleteArea(${r.idx})">🗑️</button>
+        </div>
+      </div>
+    `).join("") || '<div style="padding:14px;text-align:center;color:#64748b;">لا توجد نتائج</div>';
+  }
+
+  // Menu functions
+  function renderMenuChips() {
+    const bar = document.getElementById("menuFiltersBar");
+    if (!bar) return;
+    const cats = ["الكل", ...new Set(menuItems.map(m => m.category || "عام"))];
+    bar.innerHTML = cats.map(c => {
+      const cnt = c === "الكل" ? menuItems.length : menuItems.filter(m => (m.category || "عام") === c).length;
+      return `<button type="button" class="chip ${selectedMenuCategory === c ? 'active' : ''}" onclick="selectMenuCat('${escapeHtml(c)}')"><span>${escapeHtml(c)}</span><span class="chip-count">${cnt}</span></button>`;
+    }).join("");
+  }
+
+  function selectMenuCat(c) {
+    selectedMenuCategory = c;
+    renderMenuChips();
+    renderMenuCards();
+  }
+
+  function renderMenuCards() {
+    const grid = document.getElementById("menuCardsGrid");
+    if (!grid) return;
+    const q = (document.getElementById("menuSearchInput")?.value || "").trim().toLowerCase();
+    let list = menuItems.map((m, idx) => ({ ...m, _idx: idx }));
+    if (selectedMenuCategory !== "الكل") list = list.filter(m => (m.category || "عام") === selectedMenuCategory);
+    if (q) list = list.filter(m => m.name.toLowerCase().includes(q) || (m.contents || "").toLowerCase().includes(q));
+    document.getElementById("menuTotalBadge").textContent = list.length;
+    if (!list.length) {
+      grid.innerHTML = `<div class="empty-state">لا توجد أصناف مضافة حالياً. فعّل وضع الإدارة لإضافة أصناف جديدة.</div>`;
+      return;
+    }
+    grid.innerHTML = list.map((m, i) => `
+      <div class="area-card" style="--stagger-idx:${Math.min(i, 15)}">
+        <div class="card-top">
+          <div class="card-info">
+            <span class="branch-pill">${escapeHtml(m.category || "عام")}</span>
+            <div class="area-name">${escapeHtml(m.name)}</div>
+            <div class="item-contents-box"><div class="item-notes-text">${escapeHtml(m.contents || "")}</div></div>
+          </div>
+          ${m.price ? `<div class="price-box"><div class="price-num">${Number(m.price).toFixed(2)}</div><div class="price-currency">دينار</div></div>` : ""}
+        </div>
+        <div class="card-bottom">
+          <div class="card-actions-left">
+            <button type="button" class="copy-btn" onclick="copyCardText('${escapeHtml(m.name + ': ' + (m.contents || ''))}', this)"><span>📋</span><span>نسخ التفاصيل</span></button>
+            <button type="button" class="card-edit-btn" onclick="openEditMenuModal(${m._idx})">✏️ تعديل</button>
+            <button type="button" class="card-del-btn" onclick="deleteMenu(${m._idx})">🗑️ حذف</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function clearMenuSearch() {
+    const inp = document.getElementById("menuSearchInput");
+    if (inp) inp.value = "";
+    renderMenuCards();
+  }
+
+  function openAddMenuModal() {
+    editingMenuRef = null;
+    document.getElementById("menuModalTitle").textContent = "➕ إضافة صنف جديد";
+    document.getElementById("menuNameInput").value = "";
+    document.getElementById("menuCategoryInput").value = "";
+    document.getElementById("menuPriceInput").value = "";
+    document.getElementById("menuContentsInput").value = "";
+    document.getElementById("menuItemModal").classList.add("open");
+  }
+
+  function openEditMenuModal(idx) {
+    const m = menuItems[idx];
+    if (!m) return;
+    editingMenuRef = idx;
+    document.getElementById("menuModalTitle").textContent = "✏️ تعديل الصنف";
+    document.getElementById("menuNameInput").value = m.name;
+    document.getElementById("menuCategoryInput").value = m.category || "";
+    document.getElementById("menuPriceInput").value = m.price || "";
+    document.getElementById("menuContentsInput").value = m.contents || "";
+    document.getElementById("menuItemModal").classList.add("open");
+  }
+
+  function closeMenuModal() {
+    document.getElementById("menuItemModal").classList.remove("open");
+  }
+
+  function saveMenuForm(e) {
+    e.preventDefault();
+    const name = document.getElementById("menuNameInput").value.trim();
+    const category = document.getElementById("menuCategoryInput").value.trim() || "عام";
+    const priceVal = document.getElementById("menuPriceInput").value;
+    const price = priceVal ? parseFloat(priceVal) : null;
+    const contents = document.getElementById("menuContentsInput").value.trim();
+    if (editingMenuRef !== null) menuItems[editingMenuRef] = { name, category, price, contents };
+    else menuItems.push({ name, category, price, contents });
+    saveMenuToStorage();
+    renderMenuChips();
+    renderMenuCards();
+    renderManageMenuList();
+    closeMenuModal();
+    showToast("تم حفظ الصنف");
+  }
+
+  function deleteMenu(idx) {
+    if (!confirm("حذف هذا الصنف؟")) return;
+    menuItems.splice(idx, 1);
+    saveMenuToStorage();
+    renderMenuChips();
+    renderMenuCards();
+    renderManageMenuList();
+  }
+
+  function openManageMenuModal() {
+    renderManageMenuList();
+    document.getElementById("manageMenuModal").classList.add("open");
+  }
+
+  function closeManageMenuModal() {
+    document.getElementById("manageMenuModal").classList.remove("open");
+  }
+
+  function renderManageMenuList() {
+    const box = document.getElementById("manageMenuList");
+    if (!box) return;
+    const q = (document.getElementById("manageMenuFilterInput")?.value || "").trim().toLowerCase();
+    const rows = menuItems.map((m, idx) => ({ ...m, idx })).filter(m => !q || m.name.toLowerCase().includes(q));
+    box.innerHTML = rows.map(r => `
+      <div class="manage-row">
+        <div class="manage-meta">${escapeHtml(r.name)}</div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn-m btn-m-light" onclick="openEditMenuModal(${r.idx})">✏️</button>
+          <button type="button" class="btn-m btn-m-danger" onclick="deleteMenu(${r.idx})">🗑️</button>
+        </div>
+      </div>
+    `).join("") || '<div style="padding:14px;text-align:center;color:#64748b;">لا توجد أصناف</div>';
+  }
+
+  // Troubleshoot functions
+  function renderTroubleChips() {
+    const bar = document.getElementById("troubleFiltersBar");
+    if (!bar) return;
+    const cats = ["الكل", ...new Set(troubleItems.map(t => t.category || "عام"))];
+    bar.innerHTML = cats.map(c => {
+      const cnt = c === "الكل" ? troubleItems.length : troubleItems.filter(t => (t.category || "عام") === c).length;
+      return `<button type="button" class="chip ${selectedTroubleCategory === c ? 'active' : ''}" onclick="selectTroubleCat('${escapeHtml(c)}')"><span>${escapeHtml(c)}</span><span class="chip-count">${cnt}</span></button>`;
+    }).join("");
+  }
+
+  function selectTroubleCat(c) {
+    selectedTroubleCategory = c;
+    renderTroubleChips();
+    renderTroubleCards();
+  }
+
+  function renderTroubleCards() {
+    const grid = document.getElementById("troubleCardsGrid");
+    if (!grid) return;
+    const q = (document.getElementById("troubleshootSearchInput")?.value || "").trim().toLowerCase();
+    let list = troubleItems.map((t, idx) => ({ ...t, _idx: idx }));
+    if (selectedTroubleCategory !== "الكل") list = list.filter(t => (t.category || "عام") === selectedTroubleCategory);
+    if (q) list = list.filter(t => t.title.toLowerCase().includes(q) || (t.solution || "").toLowerCase().includes(q));
+    document.getElementById("troubleTotalBadge").textContent = list.length;
+    if (!list.length) {
+      grid.innerHTML = `<div class="empty-state">لا توجد مشاكل مطابقة.</div>`;
+      return;
+    }
+    grid.innerHTML = list.map((t, i) => `
+      <div class="area-card" style="--stagger-idx:${Math.min(i, 15)}">
+        <div class="card-top">
+          <div class="card-info">
+            <span class="branch-pill">${escapeHtml(t.category || "عام")}</span>
+            <div class="area-name">${escapeHtml(t.title)}</div>
+            <div class="item-contents-box"><div class="item-notes-text">${escapeHtml(t.solution || "")}</div></div>
+          </div>
+        </div>
+        <div class="card-bottom">
+          <div class="card-actions-left">
+            <button type="button" class="copy-btn" onclick="copyCardText('${escapeHtml(t.title + '\n' + (t.solution || ''))}', this)"><span>📋</span><span>نسخ الحل</span></button>
+            <button type="button" class="card-edit-btn" onclick="openEditTroubleModal(${t._idx})">✏️ تعديل</button>
+            <button type="button" class="card-del-btn" onclick="deleteTrouble(${t._idx})">🗑️ حذف</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function clearTroubleshootSearch() {
+    const inp = document.getElementById("troubleshootSearchInput");
+    if (inp) inp.value = "";
+    renderTroubleCards();
+  }
+
+  function openAddTroubleModal() {
+    editingTroubleRef = null;
+    document.getElementById("troubleModalTitle").textContent = "➕ إضافة مشكلة وحل جديد";
+    document.getElementById("troubleTitleInput").value = "";
+    document.getElementById("troubleCategoryInput").value = "";
+    document.getElementById("troubleSolutionInput").value = "";
+    document.getElementById("troubleItemModal").classList.add("open");
+  }
+
+  function openEditTroubleModal(idx) {
+    const t = troubleItems[idx];
+    if (!t) return;
+    editingTroubleRef = idx;
+    document.getElementById("troubleModalTitle").textContent = "✏️ تعديل المشكلة والحل";
+    document.getElementById("troubleTitleInput").value = t.title;
+    document.getElementById("troubleCategoryInput").value = t.category || "";
+    document.getElementById("troubleSolutionInput").value = t.solution || "";
+    document.getElementById("troubleItemModal").classList.add("open");
+  }
+
+  function closeTroubleModal() {
+    document.getElementById("troubleItemModal").classList.remove("open");
+  }
+
+  function saveTroubleForm(e) {
+    e.preventDefault();
+    const title = document.getElementById("troubleTitleInput").value.trim();
+    const category = document.getElementById("troubleCategoryInput").value.trim() || "عام";
+    const solution = document.getElementById("troubleSolutionInput").value.trim();
+    if (editingTroubleRef !== null) troubleItems[editingTroubleRef] = { title, category, solution };
+    else troubleItems.push({ title, category, solution });
+    saveTroublesToStorage();
+    renderTroubleChips();
+    renderTroubleCards();
+    renderManageTroubleList();
+    closeTroubleModal();
+    showToast("تم حفظ المشكلة والحل");
+  }
+
+  function deleteTrouble(idx) {
+    if (!confirm("حذف هذه المشكلة؟")) return;
+    troubleItems.splice(idx, 1);
+    saveTroublesToStorage();
+    renderTroubleChips();
+    renderTroubleCards();
+    renderManageTroubleList();
+  }
+
+  function openManageTroubleModal() {
+    renderManageTroubleList();
+    document.getElementById("manageTroubleModal").classList.add("open");
+  }
+
+  function closeManageTroubleModal() {
+    document.getElementById("manageTroubleModal").classList.remove("open");
+  }
+
+  function renderManageTroubleList() {
+    const box = document.getElementById("manageTroubleList");
+    if (!box) return;
+    const q = (document.getElementById("manageTroubleFilterInput")?.value || "").trim().toLowerCase();
+    const rows = troubleItems.map((t, idx) => ({ ...t, idx })).filter(t => !q || t.title.toLowerCase().includes(q));
+    box.innerHTML = rows.map(r => `
+      <div class="manage-row">
+        <div class="manage-meta">${escapeHtml(r.title)}</div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn-m btn-m-light" onclick="openEditTroubleModal(${r.idx})">✏️</button>
+          <button type="button" class="btn-m btn-m-danger" onclick="deleteTrouble(${r.idx})">🗑️</button>
+        </div>
+      </div>
+    `).join("") || '<div style="padding:14px;text-align:center;color:#64748b;">لا توجد نتائج</div>';
+  }
+
+  // Custom Sections & Cards
+  function renderCustomSectionCards() {
+    const grid = document.getElementById("customSectionCardsGrid");
+    if (!grid) return;
+    const items = customSectionCards[activeMainSection] || [];
+    const q = (document.getElementById("customSectionSearchInput")?.value || "").trim().toLowerCase();
+    const list = items.map((c, idx) => ({ ...c, _idx: idx })).filter(c => !q || c.title.toLowerCase().includes(q) || (c.body || "").toLowerCase().includes(q));
+    document.getElementById("customSectionTotalBadge").textContent = list.length;
+    if (!list.length) {
+      grid.innerHTML = `<div class="empty-state">لا توجد كاردات في هذا القسم بعد.</div>`;
+      return;
+    }
+    grid.innerHTML = list.map((c, i) => `
+      <div class="area-card" style="--stagger-idx:${Math.min(i, 15)}">
+        <div class="card-top">
+          <div class="card-info">
+            ${c.tag ? `<span class="branch-pill">${escapeHtml(c.tag)}</span>` : ""}
+            <div class="area-name">${escapeHtml(c.title)}</div>
+            <div class="item-contents-box"><div class="item-notes-text">${escapeHtml(c.body || "")}</div></div>
+          </div>
+        </div>
+        <div class="card-bottom">
+          <div class="card-actions-left">
+            <button type="button" class="copy-btn" onclick="copyCardText('${escapeHtml(c.title + '\n' + (c.body || ''))}', this)"><span>📋</span><span>نسخ</span></button>
+            <button type="button" class="card-edit-btn" onclick="openEditCustomCardModal(${c._idx})">✏️ تعديل</button>
+            <button type="button" class="card-del-btn" onclick="deleteCustomCard(${c._idx})">🗑️ حذف</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function clearCustomSectionSearch() {
+    const inp = document.getElementById("customSectionSearchInput");
+    if (inp) inp.value = "";
+    renderCustomSectionCards();
+  }
+
+  function openAddCustomCardModal() {
+    editingCustomCardRef = null;
+    document.getElementById("customCardModalTitle").textContent = "➕ إضافة كارد جديد";
+    document.getElementById("customCardTitleInput").value = "";
+    document.getElementById("customCardTagInput").value = "";
+    document.getElementById("customCardBodyInput").value = "";
+    document.getElementById("customCardModal").classList.add("open");
+  }
+
+  function openEditCustomCardModal(idx) {
+    const arr = customSectionCards[activeMainSection] || [];
+    const c = arr[idx];
+    if (!c) return;
+    editingCustomCardRef = idx;
+    document.getElementById("customCardModalTitle").textContent = "✏️ تعديل الكارد";
+    document.getElementById("customCardTitleInput").value = c.title;
+    document.getElementById("customCardTagInput").value = c.tag || "";
+    document.getElementById("customCardBodyInput").value = c.body || "";
+    document.getElementById("customCardModal").classList.add("open");
+  }
+
+  function closeCustomCardModal() {
+    document.getElementById("customCardModal").classList.remove("open");
+  }
+
+  function saveCustomCardForm(e) {
+    e.preventDefault();
+    if (!customSectionCards[activeMainSection]) customSectionCards[activeMainSection] = [];
+    const title = document.getElementById("customCardTitleInput").value.trim();
+    const tag = document.getElementById("customCardTagInput").value.trim();
+    const body = document.getElementById("customCardBodyInput").value.trim();
+    if (editingCustomCardRef !== null) customSectionCards[activeMainSection][editingCustomCardRef] = { title, tag, body };
+    else customSectionCards[activeMainSection].push({ title, tag, body });
+    saveCustomCardsToStorage();
+    renderCustomSectionCards();
+    closeCustomCardModal();
+    showToast("تم حفظ الكارد");
+  }
+
+  function deleteCustomCard(idx) {
+    if (!confirm("حذف هذا الكارد؟")) return;
+    (customSectionCards[activeMainSection] || []).splice(idx, 1);
+    saveCustomCardsToStorage();
+    renderCustomSectionCards();
+  }
+
+  function openManageSectionsModal() {
+    renderManageSectionsList();
+    document.getElementById("manageSectionsModal").classList.add("open");
+  }
+
+  function closeManageSectionsModal() {
+    document.getElementById("manageSectionsModal").classList.remove("open");
+  }
+
+  function renderManageSectionsList() {
+    const box = document.getElementById("manageSectionsList");
+    if (!box) return;
+    box.innerHTML = sectionsConfig.map((s, idx) => `
+      <div class="manage-row">
+        <div class="manage-meta">${escapeHtml(s.icon)} ${escapeHtml(s.name)}</div>
+        <div style="display:flex;gap:6px;">
+          ${s.type !== "builtin" ? `<button type="button" class="btn-m btn-m-danger" onclick="deleteSection(${idx})">🗑️</button>` : '<span class="manage-sub">أساسي</span>'}
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function addNewSection(e) {
+    e.preventDefault();
+    const icon = document.getElementById("newSectionIconInput").value.trim() || "📌";
+    const name = document.getElementById("newSectionNameInput").value.trim();
+    if (!name) return;
+    const id = "sec_" + Date.now();
+    sectionsConfig.push({ id, name, icon, type: "custom" });
+    saveSectionsToStorage();
+    renderManageSectionsList();
+    document.getElementById("newSectionNameInput").value = "";
+    switchMainSection(id);
+    showToast("تم إضافة السكشن الجديد");
+  }
+
+  function deleteSection(idx) {
+    if (!confirm("حذف هذا السكشن؟")) return;
+    const removed = sectionsConfig.splice(idx, 1)[0];
+    if (removed && customSectionCards[removed.id]) delete customSectionCards[removed.id];
+    saveSectionsToStorage();
+    saveCustomCardsToStorage();
+    renderManageSectionsList();
+    switchMainSection(sectionsConfig[0]?.id || "nearest");
+  }
+
+  // Cloud Sync (GitHub)
+  function getCloudConfig() {
+    try {
+      const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return {
+      owner: DEFAULT_GH_OWNER,
+      repo: DEFAULT_GH_REPO,
+      branch: DEFAULT_GH_BRANCH,
+      path: DEFAULT_GH_PATH,
+      token: DEFAULT_GH_TOKEN
+    };
+  }
+
+  function openCloudModal() {
+    const cfg = getCloudConfig();
+    document.getElementById("ghOwnerInput").value = cfg.owner || "";
+    document.getElementById("ghRepoInput").value = cfg.repo || "";
+    document.getElementById("ghBranchInput").value = cfg.branch || "main";
+    document.getElementById("ghPathInput").value = cfg.path || "data/store.json";
+    document.getElementById("apiKeyInput").value = cfg.token || "";
+    document.getElementById("cloudModal").classList.add("open");
+  }
+
+  function closeCloudModal() {
+    document.getElementById("cloudModal").classList.remove("open");
+  }
+
+  function saveCloudConfig(e) {
+    e.preventDefault();
+    const cfg = {
+      owner: document.getElementById("ghOwnerInput").value.trim(),
+      repo: document.getElementById("ghRepoInput").value.trim(),
+      branch: document.getElementById("ghBranchInput").value.trim() || "main",
+      path: document.getElementById("ghPathInput").value.trim() || "data/store.json",
+      token: document.getElementById("apiKeyInput").value.trim()
+    };
+    localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cfg));
+    closeCloudModal();
+    showToast("تم حفظ إعدادات المزامنة");
+  }
+
+  async function pullDataFromCloud(notify) {
+    const cfg = getCloudConfig();
+    if (!cfg.owner || !cfg.repo || !cfg.path) return;
+    try {
+      const url = `https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/${cfg.branch || "main"}/${cfg.path}?t=${Date.now()}`;
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.areas)) { activeData = data.areas; saveDataToStorage(); }
+      if (Array.isArray(data.menu)) { menuItems = data.menu; saveMenuToStorage(); }
+      if (Array.isArray(data.troubles)) { troubleItems = data.troubles; saveTroublesToStorage(); }
+      if (Array.isArray(data.sections)) {
+        const hasNearest = data.sections.some(s => s.id === "nearest");
+        sectionsConfig = hasNearest ? data.sections : [DEFAULT_SECTIONS[0], ...data.sections];
+        saveSectionsToStorage();
+      }
+      if (data.customCards) { customSectionCards = data.customCards; saveCustomCardsToStorage(); }
+      if (data.appearance) { siteAppearance = { ...getDefaultAppearance(), ...data.appearance }; saveAppearanceToStorage(); applySiteAppearance(siteAppearance); }
+      renderMainTabs();
+      renderChips();
+      renderCards();
+      renderMenuChips();
+      renderMenuCards();
+      renderTroubleChips();
+      renderTroubleCards();
+      setSyncIndicator(true, "متصل بالسحابة");
+      if (notify) showToast("تم جلب أحدث البيانات");
+    } catch (e) {
+      setSyncIndicator(false, "وضع محلي");
+    }
+  }
+
+  async function pushDataToCloud(notify) {
+    const cfg = getCloudConfig();
+    if (!cfg.owner || !cfg.repo || !cfg.path || !cfg.token) {
+      if (notify) showToast("أدخل Token المزامنة أولاً");
+      return;
+    }
+    try {
+      const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}`;
+      let sha = undefined;
+      const getRes = await fetch(apiUrl, { headers: { Authorization: `token ${cfg.token}` } });
+      if (getRes.ok) {
+        const existing = await getRes.json();
+        sha = existing.sha;
+      }
+      const payload = {
+        areas: activeData,
+        menu: menuItems,
+        troubles: troubleItems,
+        sections: sectionsConfig,
+        customCards: customSectionCards,
+        appearance: siteAppearance
+      };
+      const contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))));
+      const putRes = await fetch(apiUrl, {
+        method: "PUT",
+        headers: {
+          Authorization: `token ${cfg.token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          message: "Update store data",
+          content: contentB64,
+          branch: cfg.branch || "main",
+          sha
+        })
+      });
+      if (putRes.ok) {
+        setSyncIndicator(true, "تمت المزامنة");
+        if (notify) showToast("تم نشر البيانات إلى GitHub بنجاح");
+      } else if (notify) {
+        showToast("تعذر النشر، تحقق من الصلاحيات");
+      }
+    } catch (e) {
+      if (notify) showToast("خطأ في الاتصال بـ GitHub");
+    }
+  }
+
+  // خريطة أقرب فرع - الموصلي
+  const MOUSALI_BRANCHES = [
+    { name: "شاورما وفروج الموصلي فرع عبدالله غوشه", lat: 31.963355, lng: 35.856287 },
+    { name: "AlMousali Restaurant AlJubeiha", lat: 32.028537, lng: 35.868590 },
+    { name: "شاورما وفروج الموصلي", lat: 31.957658, lng: 35.867448 },
+    { name: "شاورما وفروج الموصلي فرع دابوق", lat: 31.997810, lng: 35.830118 },
+    { name: "شاورما وفروج الموصلي فرع شارع المدينة المنورة", lat: 31.995669, lng: 35.871372 },
+    { name: "شاورما وفروج الموصلي فرع المقابلين", lat: 31.918405, lng: 35.906491 }
+  ];
+
+  let nearestMapInstance = null;
+  let nearestUserMarker = null;
+  let nearestRouteLine = null;
 
   function initNearestBranchMap() {
-    if (nearestMapInitialized || typeof L === "undefined") return;
-    const mapEl = document.getElementById("nearestMapCanvas");
-    if (!mapEl) return;
-
-    nearestMap = L.map("nearestMapCanvas").setView([31.975, 35.875], 12);
+    if (nearestMapInstance || !window.L) return;
+    nearestMapInstance = L.map("nearestMap").setView([31.975, 35.875], 12);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap contributors"
-    }).addTo(nearestMap);
-
+    }).addTo(nearestMapInstance);
     MOUSALI_BRANCHES.forEach(b => {
-      L.marker([b.lat, b.lng])
-        .addTo(nearestMap)
-        .bindPopup(`<strong>${escapeHtml(b.name)}</strong>`);
+      L.marker([b.lat, b.lng]).addTo(nearestMapInstance).bindPopup(`<strong>${b.name}</strong>`);
     });
-
-    nearestMap.on("click", (e) => {
+    nearestMapInstance.on("click", (e) => {
       evaluateNearestPoint(e.latlng.lat, e.latlng.lng, "النقطة المحددة على الخريطة");
     });
-
-    nearestMapInitialized = true;
-  }
-
-  function clearNearestSearch() {
-    const input = document.getElementById("nearestPlaceInput");
-    const suggEl = document.getElementById("nearestSuggestions");
-    const resBox = document.getElementById("nearestResultBox");
-    const statusEl = document.getElementById("nearestStatus");
-    if (input) { input.value = ""; input.focus(); }
-    if (suggEl) { suggEl.innerHTML = ""; suggEl.style.display = "none"; }
-    if (resBox) resBox.style.display = "none";
-    if (statusEl) statusEl.textContent = "يمكنك البحث بالاسم، أو النقر مباشرة على أي نقطة في الخريطة لحساب أقرب فرع بالسيارة.";
-    if (nearestMap && nearestUserMarker) { nearestMap.removeLayer(nearestUserMarker); nearestUserMarker = null; }
-    if (nearestMap && nearestRouteLine) { nearestMap.removeLayer(nearestRouteLine); nearestRouteLine = null; }
   }
 
   async function searchNearestPlace() {
-    initNearestBranchMap();
     const q = document.getElementById("nearestPlaceInput").value.trim();
     const statusEl = document.getElementById("nearestStatus");
     const suggEl = document.getElementById("nearestSuggestions");
     suggEl.innerHTML = "";
     suggEl.style.display = "none";
-
-    if (!q) {
-      statusEl.textContent = "يرجى إدخال اسم الشارع أو المعلم أولاً.";
-      return;
-    }
-
+    if (!q) { statusEl.textContent = "يرجى إدخال اسم الشارع أو المعلم أولاً."; return; }
     statusEl.textContent = "جاري البحث عن الموقع...";
     try {
-      const query = encodeURIComponent(`${q}, الأردن`);
-      const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=jo&limit=5&accept-language=ar&q=${query}`;
+      const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=jo&limit=5&accept-language=ar&q=${encodeURIComponent(q + ", الأردن")}`;
       const res = await fetch(url);
       const data = await res.json();
-
-      if (!data.length) {
-        statusEl.textContent = "لم يتم العثور على نتائج مطابقة، جرّب صياغة أخرى أو انقر على الخريطة.";
-        return;
-      }
-
+      if (!data.length) { statusEl.textContent = "لم يتم العثور على نتائج مطابقة، انقر على الخريطة مباشرة."; return; }
       if (data.length === 1) {
-        statusEl.textContent = `تم اختيار: ${data[0].display_name}`;
         evaluateNearestPoint(parseFloat(data[0].lat), parseFloat(data[0].lon), data[0].display_name);
       } else {
         statusEl.textContent = "اختر الموقع الأنسب من القائمة:";
@@ -2836,25 +3430,17 @@
         });
       }
     } catch (err) {
-      statusEl.textContent = "حدث خطأ أثناء الاتصال بخدمة البحث المجانية.";
+      statusEl.textContent = "حدث خطأ أثناء الاتصال بخدمة البحث.";
     }
   }
 
-  function useNearestMyLocation() {
-    initNearestBranchMap();
+  function useMyNearestLocation() {
     const statusEl = document.getElementById("nearestStatus");
-    if (!navigator.geolocation) {
-      statusEl.textContent = "المتصفح لا يدعم تحديد الموقع الجغرافي.";
-      return;
-    }
+    if (!navigator.geolocation) { statusEl.textContent = "المتصفح لا يدعم تحديد الموقع."; return; }
     statusEl.textContent = "جاري تحديد موقعك الحالي...";
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        evaluateNearestPoint(pos.coords.latitude, pos.coords.longitude, "موقعي الحالي");
-      },
-      () => {
-        statusEl.textContent = "تعذر الوصول إلى موقعك الحالي، تأكد من صلاحيات الموقع.";
-      }
+      pos => evaluateNearestPoint(pos.coords.latitude, pos.coords.longitude, "موقعي الحالي"),
+      () => { statusEl.textContent = "تعذر الوصول إلى موقعك الحالي."; }
     );
   }
 
@@ -2863,1207 +3449,49 @@
     const statusEl = document.getElementById("nearestStatus");
     const resultBox = document.getElementById("nearestResultBox");
     statusEl.textContent = "جاري حساب المسافات الفعلية إلى الفروع الـ 6...";
-
-    if (nearestUserMarker) nearestMap.removeLayer(nearestUserMarker);
-    nearestUserMarker = L.marker([lat, lng]).addTo(nearestMap).bindPopup(escapeHtml(label)).openPopup();
+    if (nearestUserMarker) nearestMapInstance.removeLayer(nearestUserMarker);
+    nearestUserMarker = L.marker([lat, lng]).addTo(nearestMapInstance).bindPopup(label).openPopup();
 
     const calculated = [];
-
     for (const b of MOUSALI_BRANCHES) {
       try {
         const url = `https://router.project-osrm.org/route/v1/driving/${lng},${lat};${b.lng},${b.lat}?overview=full&geometries=geojson`;
         const res = await fetch(url);
         const json = await res.json();
-
         if (json.routes && json.routes.length > 0) {
-          const route = json.routes[0];
           calculated.push({
             name: b.name,
-            distanceKm: route.distance / 1000,
-            durationMin: Math.round(route.duration / 60),
-            geometry: route.geometry
+            distanceKm: json.routes[0].distance / 1000,
+            durationMin: Math.round(json.routes[0].duration / 60),
+            geometry: json.routes[0].geometry
           });
         }
       } catch (e) {}
     }
-
-    if (!calculated.length) {
-      statusEl.textContent = "تعذر حساب المسار حالياً، حاول مرة أخرى بعد قليل.";
-      return;
-    }
-
+    if (!calculated.length) { statusEl.textContent = "تعذر حساب المسار حالياً."; return; }
     calculated.sort((a, b) => a.distanceKm - b.distanceKm);
     const nearest = calculated[0];
 
-    if (nearestRouteLine) nearestMap.removeLayer(nearestRouteLine);
+    if (nearestRouteLine) nearestMapInstance.removeLayer(nearestRouteLine);
     const coords = nearest.geometry.coordinates.map(c => [c[1], c[0]]);
-    const activeAccent = getComputedStyle(document.documentElement).getPropertyValue("--accent-color").trim() || "#0f766e";
-    nearestRouteLine = L.polyline(coords, { color: activeAccent, weight: 5 }).addTo(nearestMap);
-    nearestMap.fitBounds(nearestRouteLine.getBounds(), { padding: [30, 30] });
+    nearestRouteLine = L.polyline(coords, { color: siteAppearance.accentColor || "#0f766e", weight: 5 }).addTo(nearestMapInstance);
+    nearestMapInstance.fitBounds(nearestRouteLine.getBounds(), { padding: [30, 30] });
 
-    document.getElementById("nearestResultTitle").textContent = `أقرب فرع: ${nearest.name}`;
-    document.getElementById("nearestResultDetails").innerHTML = `
+    document.getElementById("nearestTitle").textContent = `أقرب فرع: ${nearest.name}`;
+    document.getElementById("nearestDetails").innerHTML = `
       <strong>المسافة الفعلية بالسيارة:</strong> ${nearest.distanceKm.toFixed(2)} كم <br>
       <strong>الوقت التقريبي للوصول:</strong> ${nearest.durationMin} دقيقة
     `;
-
     document.getElementById("nearestAllDistances").innerHTML =
       "<strong>ترتيب الفروع حسب المسافة الفعلية:</strong>" +
-      calculated.map((item, idx) =>
-        `<div>${idx + 1}. ${escapeHtml(item.name)} — <strong>${item.distanceKm.toFixed(2)} كم</strong> (${item.durationMin} د)</div>`
-      ).join("");
-
+      calculated.map((item, idx) => `<div>${idx + 1}. ${item.name} — <strong>${item.distanceKm.toFixed(2)} كم</strong> (${item.durationMin} د)</div>`).join("");
     resultBox.style.display = "block";
     statusEl.textContent = `تم الحساب بنجاح لنقطة: ${label}`;
   }
 
-  function getCloudConfig() {
-    try {
-      const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
-      const parsed = raw ? JSON.parse(raw) : {};
-      return {
-        owner: (parsed.owner || DEFAULT_GH_OWNER || "").trim(),
-        repo: (parsed.repo || DEFAULT_GH_REPO || "").trim(),
-        branch: (parsed.branch || DEFAULT_GH_BRANCH || "main").trim() || "main",
-        path: (parsed.path || DEFAULT_GH_PATH || "data/store.json").trim().replace(/^\/+/, "") || "data/store.json",
-        apiKey: (parsed.apiKey || DEFAULT_GH_TOKEN || "").trim()
-      };
-    } catch (e) {
-      return { owner: DEFAULT_GH_OWNER, repo: DEFAULT_GH_REPO, branch: DEFAULT_GH_BRANCH, path: DEFAULT_GH_PATH, apiKey: DEFAULT_GH_TOKEN };
-    }
-  }
-
-  function setCloudConfig(cfg) {
-    localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cfg));
-  }
-
-  function loadSavedData() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.map(item => ({
-            area: String(item.area || "").trim(),
-            branch: cleanBranchName(String(item.branch || "")),
-            price: Number(item.price) || 0
-          }));
-        }
-      }
-    } catch (e) {}
-    return DEFAULT_DATA.map(d => ({ ...d, branch: cleanBranchName(d.branch), price: Number(d.price) }));
-  }
-
-  function saveDataToStorage() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(activeData));
-    updateTopTabCounts();
-  }
-
-  function loadSavedMenu() {
-    try {
-      const raw = localStorage.getItem(MENU_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) return normalizeMenuEntries(parsed);
-      }
-    } catch (e) {}
-    return [];
-  }
-
-  function saveMenuToStorage() {
-    localStorage.setItem(MENU_STORAGE_KEY, JSON.stringify(menuItems));
-    updateTopTabCounts();
-  }
-
-  function normalizeMenuEntries(arr) {
-    return arr.map(item => ({
-      name: String(item.name || "").trim(),
-      category: String(item.category || "عام").trim() || "عام",
-      price: item.price !== undefined && item.price !== null && item.price !== "" ? Number(item.price) : 0,
-      contents: String(item.contents || "").trim()
-    })).filter(item => item.name);
-  }
-
-  function setSyncIndicator(ok, label) {
-    const dot = document.getElementById("syncDot");
-    const txt = document.getElementById("syncStatusText");
-    if (dot) dot.style.background = ok ? "#10b981" : "#f59e0b";
-    if (txt) txt.textContent = label;
-  }
-
-  async function pullDataFromCloud(showFeedback = false) {
-    const cfg = getCloudConfig();
-    if (!cfg.owner || !cfg.repo) {
-      if (showFeedback) openCloudModal();
-      return;
-    }
-    try {
-      const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}?ref=${cfg.branch}&t=${Date.now()}`;
-      const headers = { Accept: "application/vnd.github.v3+json" };
-      if (cfg.apiKey) headers.Authorization = `token ${cfg.apiKey}`;
-      const res = await fetch(url, { headers });
-      if (!res.ok) throw new Error("Fetch failed");
-      const fileData = await res.json();
-      const decoded = decodeURIComponent(escape(atob(fileData.content.replace(/\n/g, ""))));
-      const store = JSON.parse(decoded);
-      if (Array.isArray(store.areas) && store.areas.length > 0) {
-        activeData = store.areas;
-        saveDataToStorage();
-      }
-      if (Array.isArray(store.menu)) {
-        menuItems = normalizeMenuEntries(store.menu);
-        saveMenuToStorage();
-      }
-      if (Array.isArray(store.troubles)) {
-        troubleItems = store.troubles;
-        saveTroublesToStorage();
-      }
-      if (Array.isArray(store.sections) && store.sections.length > 0) {
-        sectionsConfig = store.sections;
-        saveSectionsToStorage();
-      }
-      if (store.customCards && typeof store.customCards === "object") {
-        customSectionCards = store.customCards;
-        saveCustomCardsToStorage();
-      }
-      if (store.appearance) {
-        siteAppearance = { ...siteAppearance, ...store.appearance };
-        saveAppearanceToStorage();
-        applySiteAppearance(siteAppearance);
-      }
-      renderMainTabs();
-      switchMainSection(activeMainSection);
-      setSyncIndicator(true, "متصل بالسحابة");
-      if (showFeedback) showToast("تم جلب أحدث البيانات بنجاح");
-    } catch (e) {
-      setSyncIndicator(true, "جاهز (محلي)");
-      if (showFeedback) showToast("تعذر الجلب من السحابة، تحقق من الإعدادات");
-    }
-  }
-
-  async function pushDataToCloud(showFeedback = false) {
-    const cfg = getCloudConfig();
-    if (!cfg.owner || !cfg.repo || !cfg.apiKey) {
-      if (showFeedback) showToast("تم الحفظ محلياً (أضف توكن GitHub للمزامنة السحابية)");
-      return false;
-    }
-    try {
-      const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}`;
-      const headers = {
-        Accept: "application/vnd.github.v3+json",
-        Authorization: `token ${cfg.apiKey}`,
-        "Content-Type": "application/json"
-      };
-      let sha = undefined;
-      const getRes = await fetch(`${apiUrl}?ref=${cfg.branch}`, { headers });
-      if (getRes.ok) {
-        const existing = await getRes.json();
-        sha = existing.sha;
-      }
-      const payloadObj = {
-        updatedAt: new Date().toISOString(),
-        areas: activeData,
-        menu: menuItems,
-        troubles: troubleItems,
-        sections: sectionsConfig,
-        customCards: customSectionCards,
-        appearance: siteAppearance
-      };
-      const contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify(payloadObj, null, 2))));
-      const putRes = await fetch(apiUrl, {
-        method: "PUT",
-        headers,
-        body: JSON.stringify({
-          message: "Update store data from web panel",
-          content: contentB64,
-          branch: cfg.branch,
-          sha
-        })
-      });
-      if (!putRes.ok) throw new Error("Push failed");
-      setSyncIndicator(true, "متصل بالسحابة");
-      if (showFeedback) showToast("تم حفظ ونشر البيانات إلى GitHub بنجاح");
-      return true;
-    } catch (e) {
-      if (showFeedback) showToast("تم الحفظ محلياً، تعذر النشر إلى GitHub");
-      return false;
-    }
-  }
-
-  function applyAdminUI() {
-    document.body.classList.toggle("admin-mode", isAdminUnlocked);
-    document.querySelectorAll(".admin-toolbar-btn").forEach(el => {
-      el.classList.toggle("visible", isAdminUnlocked);
-    });
-  }
-
-  function showToast(msg) {
-    const t = document.getElementById("toast");
-    t.textContent = msg;
-    t.classList.add("show");
-    clearTimeout(window.__toastTimer);
-    window.__toastTimer = setTimeout(() => t.classList.remove("show"), 2300);
-  }
-
-  function handleMenuCountTap() {
-    handleSecretTap();
-  }
-
-  function handleSecretTap() {
-    secretTapCount++;
-    clearTimeout(secretTapTimer);
-    secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1800);
-    if (secretTapCount >= 5) {
-      secretTapCount = 0;
-      isAdminUnlocked = !isAdminUnlocked;
-      applyAdminUI();
-      renderCards();
-      renderMenuCards();
-      renderTroubleCards();
-      renderCustomSectionCards();
-      showToast(isAdminUnlocked ? "تم تفعيل وضع الإدارة والتعديل" : "تم إخفاء خيارات الإدارة");
-    }
-  }
-
-  function normalizeArabic(text) {
-    if (!text) return "";
-    return text.toString().trim().toLowerCase()
-      .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
-      .replace(/^ال/, "").replace(/\s+ال/g, " ").replace(/\s+/g, " ");
-  }
-
-  function cleanBranchName(name) {
-    return (name || "").replace(/^فرع\s+/, "").trim();
-  }
-
-  function getBranchColor(branch) {
-    return BRANCH_COLORS[cleanBranchName(branch)] || "#0f766e";
-  }
-
-  function getCategoryColor(cat) {
-    return CATEGORY_COLORS[cat] || "#2563eb";
-  }
-
-  function getBranchCounts(data) {
-    const counts = {};
-    data.forEach(item => {
-      const b = cleanBranchName(item.branch);
-      counts[b] = (counts[b] || 0) + 1;
-    });
-    return counts;
-  }
-
-  function renderChips() {
-    const counts = getBranchCounts(activeData);
-    const branchOrder = ["المدينة المنورة", "غوشة", "دابوق", "جبيهة", "صويفية", "المقابلين"];
-    const extraBranches = Object.keys(counts).filter(b => !branchOrder.includes(b));
-    const allBranches = [...branchOrder.filter(b => counts[b] > 0), ...extraBranches];
-    const bar = document.getElementById("filtersBar");
-    let html = `<button type="button" class="chip ${selectedBranch === "الكل" ? "active" : ""}" onclick="selectBranch('الكل')"><span>الكل</span><span class="chip-count">(${activeData.length})</span></button>`;
-    allBranches.forEach(b => {
-      const isActive = selectedBranch === b;
-      html += `<button type="button" class="chip ${isActive ? "active" : ""}" onclick="selectBranch('${b.replace(/'/g, "\\'")}')"><span class="chip-dot" style="background:${getBranchColor(b)}"></span><span>${b}</span><span class="chip-count">(${counts[b]})</span></button>`;
-    });
-    bar.innerHTML = html;
-  }
-
-  function selectBranch(branch) {
-    selectedBranch = branch;
-    renderChips();
-    renderCards();
-  }
-
-  function clearSearch() {
-    const input = document.getElementById("searchInput");
-    input.value = "";
-    input.focus();
-    renderCards();
-  }
-
-  function copyCardDetails(btn, text) {
-    navigator.clipboard.writeText(text).then(() => {
-      const orig = btn.innerHTML;
-      btn.classList.add("copied");
-      btn.innerHTML = "✓ تم النسخ";
-      setTimeout(() => { btn.classList.remove("copied"); btn.innerHTML = orig; }, 1500);
-    });
-  }
-
-  function renderCards() {
-    const query = document.getElementById("searchInput").value;
-    const normQuery = normalizeArabic(query);
-    const areaBranchCount = new Map();
-    const areaMinPrice = new Map();
-    activeData.forEach(item => {
-      const key = normalizeArabic(item.area);
-      if (!areaBranchCount.has(key)) areaBranchCount.set(key, new Set());
-      areaBranchCount.get(key).add(cleanBranchName(item.branch));
-      const p = Number(item.price);
-      if (!areaMinPrice.has(key) || p < areaMinPrice.get(key)) areaMinPrice.set(key, p);
-    });
-    const filtered = activeData.filter(item => {
-      const bName = cleanBranchName(item.branch);
-      const matchBranch = selectedBranch === "الكل" || bName === selectedBranch;
-      const matchQuery = !normQuery || normalizeArabic(item.area).includes(normQuery);
-      return matchBranch && matchQuery;
-    });
-    filtered.sort((a, b) => Number(a.price) - Number(b.price));
-    document.getElementById("totalBadge").textContent = filtered.length;
-    document.getElementById("countLabel").textContent = selectedBranch === "الكل" ? "منطقة في جميع الأفرع" : `منطقة في فرع ${selectedBranch}`;
-    const grid = document.getElementById("cardsGrid");
-    if (filtered.length === 0) {
-      grid.innerHTML = `<div class="empty-state"><h3>لا توجد نتائج مطابقة</h3><p style="margin-top:6px;">جرّب البحث باسم منطقة أخرى أو اضغط على "الكل"</p></div>`;
-      return;
-    }
-    grid.innerHTML = filtered.map((item, renderIdx) => {
-      const staggerCap = Math.min(renderIdx, 14);
-      const bName = cleanBranchName(item.branch);
-      const color = getBranchColor(bName);
-      const key = normalizeArabic(item.area);
-      const totalBranchesForArea = areaBranchCount.get(key)?.size || 1;
-      const minPrice = areaMinPrice.get(key);
-      const priceNum = Number(item.price);
-      const isLowest = totalBranchesForArea > 1 && priceNum === minPrice;
-      const isMulti = totalBranchesForArea > 1;
-      const dataIdx = activeData.indexOf(item);
-      const copyText = `المنطقة: ${item.area} | الفرع: ${bName} | التوصيل: ${priceNum.toFixed(2)} دينار`;
-      return `
-        <div class="area-card ${isLowest ? "recommended" : ""}" style="--stagger-idx:${staggerCap}">
-          <div class="card-top">
-            <div class="card-info">
-              <div class="tags-row">
-                <span class="branch-pill"><span class="chip-dot" style="background:${color}"></span><span>${bName}</span></span>
-                ${isLowest ? `<span class="best-pill">★ الأقرب / الأقل تكلفة</span>` : ""}
-              </div>
-              <div class="area-name">${escapeHtml(item.area)}</div>
-            </div>
-            <div class="price-box">
-              <span class="price-num">${priceNum.toFixed(2)}</span>
-              <span class="price-currency">دينار</span>
-            </div>
-          </div>
-          <div class="card-bottom">
-            <div class="card-actions-left">
-              <button type="button" class="copy-btn" onclick="copyCardDetails(this, '${copyText.replace(/'/g, "\\'")}')"><span>📋</span><span>نسخ التفاصيل</span></button>
-              <button type="button" class="card-edit-btn" onclick="openEditAreaByIndex(${dataIdx})">✏️ تعديل</button>
-              <button type="button" class="card-del-btn" onclick="deleteAreaByIndex(${dataIdx})">🗑️ حذف</button>
-            </div>
-            <span class="coverage-text">${isMulti ? `متوفرة في ${totalBranchesForArea} أفرع` : "تغطية حصرية لهذا الفرع"}</span>
-          </div>
-        </div>
-      `;
-    }).join("");
-  }
-
-  function escapeHtml(str) {
-    return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  }
-
-  function parseContentsList(contentsStr) {
-    return String(contentsStr || "").split(/[\n،,]+/).map(s => s.trim()).filter(Boolean);
-  }
-
-  function renderMenuChips() {
-    const counts = {};
-    menuItems.forEach(item => { const c = item.category || "عام"; counts[c] = (counts[c] || 0) + 1; });
-    const bar = document.getElementById("menuFiltersBar");
-    let html = `<button type="button" class="chip ${selectedMenuCategory === "الكل" ? "active" : ""}" onclick="selectMenuCategory('الكل')"><span>كل الأصناف</span><span class="chip-count">(${menuItems.length})</span></button>`;
-    Object.keys(counts).forEach(cat => {
-      html += `<button type="button" class="chip ${selectedMenuCategory === cat ? "active" : ""}" onclick="selectMenuCategory('${cat.replace(/'/g, "\\'")}')"><span class="chip-dot" style="background:${getCategoryColor(cat)}"></span><span>${escapeHtml(cat)}</span><span class="chip-count">(${counts[cat]})</span></button>`;
-    });
-    bar.innerHTML = html;
-  }
-
-  function selectMenuCategory(cat) { selectedMenuCategory = cat; renderMenuChips(); renderMenuCards(); }
-  function clearMenuSearch() { const i = document.getElementById("menuSearchInput"); i.value = ""; i.focus(); renderMenuCards(); }
-
-  function renderMenuCards() {
-    const normQuery = normalizeArabic(document.getElementById("menuSearchInput").value);
-    const filtered = menuItems.filter(item => {
-      const cat = item.category || "عام";
-      return (selectedMenuCategory === "الكل" || cat === selectedMenuCategory) &&
-        (!normQuery || normalizeArabic(item.name).includes(normQuery) || normalizeArabic(item.contents).includes(normQuery) || normalizeArabic(cat).includes(normQuery));
-    });
-    document.getElementById("menuTotalBadge").textContent = filtered.length;
-    document.getElementById("menuCountLabel").textContent = selectedMenuCategory === "الكل" ? "صنف في القائمة" : `صنف في قسم ${selectedMenuCategory}`;
-    const grid = document.getElementById("menuCardsGrid");
-    if (filtered.length === 0) {
-      grid.innerHTML = `<div class="empty-state"><h3>${menuItems.length === 0 ? "لم يتم إضافة أصناف بعد" : "لا توجد أصناف مطابقة للبحث"}</h3></div>`;
-      return;
-    }
-    grid.innerHTML = filtered.map((item, renderIdx) => {
-      const idx = menuItems.indexOf(item);
-      const parts = parseContentsList(item.contents);
-      const priceNum = Number(item.price) || 0;
-      const copyText = `الصنف: ${item.name}${priceNum > 0 ? ` (${priceNum.toFixed(2)} دينار)` : ""} | المحتويات: ${parts.join("، ")}`;
-      return `
-        <div class="area-card" style="--stagger-idx:${Math.min(renderIdx, 14)}">
-          <div class="card-top">
-            <div class="card-info">
-              <div class="tags-row">
-                <span class="branch-pill"><span class="chip-dot" style="background:${getCategoryColor(item.category || 'عام')}"></span><span>${escapeHtml(item.category || 'عام')}</span></span>
-              </div>
-              <div class="area-name">${escapeHtml(item.name)}</div>
-              <div class="item-contents-box"><span class="item-contents-title">محتويات الصنف:</span><div class="item-notes-text">${escapeHtml(item.contents)}</div></div>
-            </div>
-            ${priceNum > 0 ? `<div class="price-box"><span class="price-num">${priceNum.toFixed(2)}</span><span class="price-currency">دينار</span></div>` : ""}
-          </div>
-          <div class="card-bottom">
-            <div class="card-actions-left">
-              <button type="button" class="copy-btn" onclick="copyCardDetails(this, '${copyText.replace(/'/g, "\\'")}')"><span>📋</span><span>نسخ الصنف والمكونات</span></button>
-              <button type="button" class="card-edit-btn" onclick="openEditMenuByIndex(${idx})">✏️ تعديل</button>
-              <button type="button" class="card-del-btn" onclick="deleteMenuByIndex(${idx})">🗑️ حذف</button>
-            </div>
-          </div>
-        </div>
-      `;
-    }).join("");
-  }
-
-  function renderTroubleChips() {
-    const counts = {};
-    troubleItems.forEach(item => { const c = item.category || "عام"; counts[c] = (counts[c] || 0) + 1; });
-    const bar = document.getElementById("troubleFiltersBar");
-    let html = `<button type="button" class="chip ${selectedTroubleCategory === "الكل" ? "active" : ""}" onclick="selectTroubleCategory('الكل')"><span>كل المشاكل</span><span class="chip-count">(${troubleItems.length})</span></button>`;
-    Object.keys(counts).forEach(cat => {
-      html += `<button type="button" class="chip ${selectedTroubleCategory === cat ? "active" : ""}" onclick="selectTroubleCategory('${cat.replace(/'/g, "\\'")}')"><span class="chip-dot" style="background:${getCategoryColor(cat)}"></span><span>${escapeHtml(cat)}</span><span class="chip-count">(${counts[cat]})</span></button>`;
-    });
-    bar.innerHTML = html;
-  }
-
-  function selectTroubleCategory(cat) {
-    selectedTroubleCategory = cat;
-    renderTroubleChips();
-    renderTroubleCards();
-  }
-
-  function clearTroubleshootSearch() {
-    const i = document.getElementById("troubleshootSearchInput");
-    i.value = "";
-    i.focus();
-    renderTroubleCards();
-  }
-
-  function renderTroubleCards() {
-    const normQuery = normalizeArabic(document.getElementById("troubleshootSearchInput").value);
-    const filtered = troubleItems.filter(item => {
-      const cat = item.category || "عام";
-      return (selectedTroubleCategory === "الكل" || cat === selectedTroubleCategory) &&
-        (!normQuery || normalizeArabic(item.title).includes(normQuery) || normalizeArabic(item.solution).includes(normQuery) || normalizeArabic(cat).includes(normQuery));
-    });
-    document.getElementById("troubleTotalBadge").textContent = filtered.length;
-    document.getElementById("troubleCountLabel").textContent = selectedTroubleCategory === "الكل" ? "مشكلة وحل في الدليل" : `مشكلة في تصنيف ${selectedTroubleCategory}`;
-    const grid = document.getElementById("troubleCardsGrid");
-    if (filtered.length === 0) {
-      grid.innerHTML = `<div class="empty-state"><h3>${troubleItems.length === 0 ? "لم يتم إضافة مشاكل وحلول بعد" : "لا توجد نتائج مطابقة للبحث"}</h3><p style="margin-top:6px;">فعّل وضع الإدارة لإضافة عنوان المشكلة وطريقة حلها</p></div>`;
-      return;
-    }
-    grid.innerHTML = filtered.map((item, renderIdx) => {
-      const idx = troubleItems.indexOf(item);
-      const cat = item.category || "عام";
-      const copyText = `المشكلة: ${item.title}\nالحل: ${item.solution}`;
-      return `
-        <div class="area-card" style="--stagger-idx:${Math.min(renderIdx, 14)}">
-          <div class="card-top">
-            <div class="card-info">
-              <div class="tags-row">
-                <span class="branch-pill"><span class="chip-dot" style="background:${getCategoryColor(cat)}"></span><span>${escapeHtml(cat)}</span></span>
-              </div>
-              <div class="area-name">${escapeHtml(item.title)}</div>
-              <div class="item-contents-box">
-                <span class="item-contents-title">✅ خطوات الحل المعتمدة:</span>
-                <div class="item-notes-text">${escapeHtml(item.solution)}</div>
-              </div>
-            </div>
-          </div>
-          <div class="card-bottom">
-            <div class="card-actions-left">
-              <button type="button" class="copy-btn" onclick="copyCardDetails(this, '${copyText.replace(/'/g, "\\'")}')"><span>📋</span><span>نسخ المشكلة والحل</span></button>
-              <button type="button" class="card-edit-btn" onclick="openEditTroubleByIndex(${idx})">✏️ تعديل</button>
-              <button type="button" class="card-del-btn" onclick="deleteTroubleByIndex(${idx})">🗑️ حذف</button>
-            </div>
-          </div>
-        </div>
-      `;
-    }).join("");
-  }
-
-  function openAddTroubleModal() {
-    editingTroubleRef = null;
-    document.getElementById("troubleModalTitle").textContent = "➕ إضافة مشكلة وحل جديد";
-    document.getElementById("troubleTitleInput").value = "";
-    document.getElementById("troubleCategoryInput").value = "";
-    document.getElementById("troubleSolutionInput").value = "";
-    document.getElementById("troubleItemModal").classList.add("open");
-  }
-
-  function openEditTroubleByIndex(idx) {
-    const item = troubleItems[idx];
-    if (!item) return;
-    editingTroubleRef = idx;
-    document.getElementById("troubleModalTitle").textContent = "✏️ تعديل المشكلة والحل";
-    document.getElementById("troubleTitleInput").value = item.title || "";
-    document.getElementById("troubleCategoryInput").value = item.category || "";
-    document.getElementById("troubleSolutionInput").value = item.solution || "";
-    document.getElementById("troubleItemModal").classList.add("open");
-  }
-
-  function closeTroubleModal() {
-    document.getElementById("troubleItemModal").classList.remove("open");
-    editingTroubleRef = null;
-  }
-
-  function saveTroubleForm(e) {
-    e.preventDefault();
-    const title = document.getElementById("troubleTitleInput").value.trim();
-    const category = document.getElementById("troubleCategoryInput").value.trim() || "عام";
-    const solution = document.getElementById("troubleSolutionInput").value.trim();
-    if (!title || !solution) return;
-
-    if (editingTroubleRef !== null && troubleItems[editingTroubleRef]) {
-      troubleItems[editingTroubleRef] = { title, category, solution };
-      showToast("تم تعديل المشكلة والحل بنجاح");
-    } else {
-      troubleItems.unshift({ title, category, solution });
-      showToast("تمت إضافة المشكلة والحل إلى الدليل");
-    }
-    saveTroublesToStorage();
-    renderTroubleChips();
-    renderTroubleCards();
-    renderManageTroubleList();
-    closeTroubleModal();
-    pushDataToCloud(false);
-  }
-
-  function deleteTroubleByIndex(idx) {
-    if (!confirm("هل أنت متأكد من حذف هذه المشكلة وحلها؟")) return;
-    troubleItems.splice(idx, 1);
-    saveTroublesToStorage();
-    renderTroubleChips();
-    renderTroubleCards();
-    renderManageTroubleList();
-    showToast("تم الحذف بنجاح");
-    pushDataToCloud(false);
-  }
-
-  function openManageTroubleModal() {
-    renderManageTroubleList();
-    document.getElementById("manageTroubleModal").classList.add("open");
-  }
-
-  function closeManageTroubleModal() {
-    document.getElementById("manageTroubleModal").classList.remove("open");
-  }
-
-  function renderManageTroubleList() {
-    const listEl = document.getElementById("manageTroubleList");
-    if (!listEl) return;
-    const q = normalizeArabic(document.getElementById("manageTroubleFilterInput")?.value || "");
-    const filtered = troubleItems.map((item, idx) => ({ item, idx }))
-      .filter(({ item }) => !q || normalizeArabic(item.title).includes(q) || normalizeArabic(item.solution).includes(q));
-    if (filtered.length === 0) {
-      listEl.innerHTML = `<div style="padding:16px; text-align:center; color:#64748b; font-weight:700;">لا توجد مشاكل مضافة</div>`;
-      return;
-    }
-    listEl.innerHTML = filtered.map(({ item, idx }) => `
-      <div class="manage-row">
-        <div>
-          <div class="manage-meta">${escapeHtml(item.title)}</div>
-          <div class="manage-sub">${escapeHtml(item.category || "عام")}</div>
-        </div>
-        <div style="display:flex; gap:6px;">
-          <button type="button" class="btn-m btn-m-light" onclick="openEditTroubleByIndex(${idx})">✏️</button>
-          <button type="button" class="btn-m btn-m-danger" onclick="deleteTroubleByIndex(${idx})">🗑️</button>
-        </div>
-      </div>
-    `).join("");
-  }
-
-  function clearCustomSectionSearch() {
-    const i = document.getElementById("customSectionSearchInput");
-    i.value = "";
-    i.focus();
-    renderCustomSectionCards();
-  }
-
-  function renderCustomSectionCards() {
-    const grid = document.getElementById("customSectionCardsGrid");
-    if (!grid) return;
-    const cards = customSectionCards[activeMainSection] || [];
-    const normQuery = normalizeArabic(document.getElementById("customSectionSearchInput").value);
-    const filtered = cards.filter(c => !normQuery || normalizeArabic(c.title).includes(normQuery) || normalizeArabic(c.body).includes(normQuery) || normalizeArabic(c.tag).includes(normQuery));
-    document.getElementById("customSectionTotalBadge").textContent = filtered.length;
-    if (filtered.length === 0) {
-      grid.innerHTML = `<div class="empty-state"><h3>${cards.length === 0 ? "لا توجد كاردات في هذا السكشن بعد" : "لا توجد نتائج مطابقة"}</h3><p style="margin-top:6px;">يمكنك إضافة كاردات جديدة من زر (+ إضافة كارد جديد) في وضع الإدارة</p></div>`;
-      return;
-    }
-    grid.innerHTML = filtered.map((item, renderIdx) => {
-      const idx = cards.indexOf(item);
-      const copyText = `${item.title}\n${item.body}`;
-      return `
-        <div class="area-card" style="--stagger-idx:${Math.min(renderIdx, 14)}">
-          <div class="card-top">
-            <div class="card-info">
-              ${item.tag ? `<div class="tags-row"><span class="branch-pill"><span class="chip-dot" style="background:#0284c7"></span><span>${escapeHtml(item.tag)}</span></span></div>` : ""}
-              <div class="area-name">${escapeHtml(item.title)}</div>
-              <div class="item-contents-box">
-                <div class="item-notes-text">${escapeHtml(item.body)}</div>
-              </div>
-            </div>
-          </div>
-          <div class="card-bottom">
-            <div class="card-actions-left">
-              <button type="button" class="copy-btn" onclick="copyCardDetails(this, '${copyText.replace(/'/g, "\\'")}')"><span>📋</span><span>نسخ المحتوى</span></button>
-              <button type="button" class="card-edit-btn" onclick="openEditCustomCardByIndex(${idx})">✏️ تعديل</button>
-              <button type="button" class="card-del-btn" onclick="deleteCustomCardByIndex(${idx})">🗑️ حذف</button>
-            </div>
-          </div>
-        </div>
-      `;
-    }).join("");
-  }
-
-  function openAddCustomCardModal() {
-    editingCustomCardRef = null;
-    document.getElementById("customCardModalTitle").textContent = "➕ إضافة كارد جديد";
-    document.getElementById("customCardTitleInput").value = "";
-    document.getElementById("customCardTagInput").value = "";
-    document.getElementById("customCardBodyInput").value = "";
-    document.getElementById("customCardModal").classList.add("open");
-  }
-
-  function openEditCustomCardByIndex(idx) {
-    const cards = customSectionCards[activeMainSection] || [];
-    const item = cards[idx];
-    if (!item) return;
-    editingCustomCardRef = idx;
-    document.getElementById("customCardModalTitle").textContent = "✏️ تعديل الكارد";
-    document.getElementById("customCardTitleInput").value = item.title || "";
-    document.getElementById("customCardTagInput").value = item.tag || "";
-    document.getElementById("customCardBodyInput").value = item.body || "";
-    document.getElementById("customCardModal").classList.add("open");
-  }
-
-  function closeCustomCardModal() {
-    document.getElementById("customCardModal").classList.remove("open");
-    editingCustomCardRef = null;
-  }
-
-  function saveCustomCardForm(e) {
-    e.preventDefault();
-    const title = document.getElementById("customCardTitleInput").value.trim();
-    const tag = document.getElementById("customCardTagInput").value.trim();
-    const body = document.getElementById("customCardBodyInput").value.trim();
-    if (!title || !body) return;
-    if (!customSectionCards[activeMainSection]) customSectionCards[activeMainSection] = [];
-    if (editingCustomCardRef !== null && customSectionCards[activeMainSection][editingCustomCardRef]) {
-      customSectionCards[activeMainSection][editingCustomCardRef] = { title, tag, body };
-      showToast("تم تعديل الكارد بنجاح");
-    } else {
-      customSectionCards[activeMainSection].unshift({ title, tag, body });
-      showToast("تمت إضافة الكارد بنجاح");
-    }
-    saveCustomCardsToStorage();
-    renderCustomSectionCards();
-    closeCustomCardModal();
-    pushDataToCloud(false);
-  }
-
-  function deleteCustomCardByIndex(idx) {
-    if (!confirm("هل أنت متأكد من حذف هذا الكارد؟")) return;
-    if (customSectionCards[activeMainSection]) {
-      customSectionCards[activeMainSection].splice(idx, 1);
-      saveCustomCardsToStorage();
-      renderCustomSectionCards();
-      showToast("تم حذف الكارد");
-      pushDataToCloud(false);
-    }
-  }
-
-  function openManageSectionsModal() {
-    renderManageSectionsList();
-    document.getElementById("manageSectionsModal").classList.add("open");
-  }
-
-  function closeManageSectionsModal() {
-    document.getElementById("manageSectionsModal").classList.remove("open");
-  }
-
-  function renderManageSectionsList() {
-    const listEl = document.getElementById("manageSectionsList");
-    if (!listEl) return;
-    listEl.innerHTML = sectionsConfig.map((sec, idx) => `
-      <div class="manage-row">
-        <div style="display:flex; align-items:center; gap:6px; flex:1;">
-          <input type="text" id="secIcon_${idx}" class="form-control" style="width:52px; padding:6px; text-align:center;" value="${escapeHtml(sec.icon || '📌')}" maxlength="4" />
-          <input type="text" id="secName_${idx}" class="form-control" style="flex:1; padding:6px 10px;" value="${escapeHtml(sec.name)}" />
-        </div>
-        <div style="display:flex; gap:4px;">
-          ${idx > 0 ? `<button type="button" class="btn-m btn-m-light" onclick="moveSection(${idx}, -1)" title="تحريك للأعلى">⬆️</button>` : ""}
-          ${idx < sectionsConfig.length - 1 ? `<button type="button" class="btn-m btn-m-light" onclick="moveSection(${idx}, 1)" title="تحريك للأسفل">⬇️</button>` : ""}
-          <button type="button" class="btn-m btn-m-success" onclick="renameSectionAt(${idx})" title="حفظ التعديل">💾</button>
-          <button type="button" class="btn-m btn-m-danger" onclick="deleteSectionAt(${idx})" title="حذف السكشن">🗑️</button>
-        </div>
-      </div>
-    `).join("");
-  }
-
-  function moveSection(idx, delta) {
-    const target = idx + delta;
-    if (target < 0 || target >= sectionsConfig.length) return;
-    const temp = sectionsConfig[idx];
-    sectionsConfig[idx] = sectionsConfig[target];
-    sectionsConfig[target] = temp;
-    saveSectionsToStorage();
-    renderManageSectionsList();
-    pushDataToCloud(false);
-  }
-
-  function addNewSection(e) {
-    e.preventDefault();
-    const icon = document.getElementById("newSectionIconInput").value.trim() || "📌";
-    const name = document.getElementById("newSectionNameInput").value.trim();
-    if (!name) return;
-    const newId = "sec_" + Date.now();
-    sectionsConfig.push({ id: newId, name, icon, type: "custom" });
-    customSectionCards[newId] = [];
-    saveSectionsToStorage();
-    saveCustomCardsToStorage();
-    document.getElementById("newSectionNameInput").value = "";
-    renderManageSectionsList();
-    switchMainSection(newId);
-    showToast(`تمت إضافة سكشن "${name}" بنجاح`);
-    pushDataToCloud(false);
-  }
-
-  function renameSectionAt(idx) {
-    const sec = sectionsConfig[idx];
-    if (!sec) return;
-    const newName = document.getElementById(`secName_${idx}`).value.trim();
-    const newIcon = document.getElementById(`secIcon_${idx}`).value.trim() || "📌";
-    if (!newName) return;
-    sec.name = newName;
-    sec.icon = newIcon;
-    saveSectionsToStorage();
-    renderManageSectionsList();
-    if (activeMainSection === sec.id) switchMainSection(sec.id);
-    showToast("تم تعديل اسم السكشن بنجاح");
-    pushDataToCloud(false);
-  }
-
-  function deleteSectionAt(idx) {
-    if (sectionsConfig.length <= 1) {
-      showToast("يجب الإبقاء على سكشن واحد على الأقل");
-      return;
-    }
-    const sec = sectionsConfig[idx];
-    if (!confirm(`هل أنت متأكد من حذف سكشن "${sec.name}"`)) return;
-    sectionsConfig.splice(idx, 1);
-    if (sec.type === "custom") {
-      delete customSectionCards[sec.id];
-      saveCustomCardsToStorage();
-    }
-    saveSectionsToStorage();
-    renderManageSectionsList();
-    if (activeMainSection === sec.id) {
-      switchMainSection(sectionsConfig[0].id);
-    }
-    showToast("تم حذف السكشن بنجاح");
-    pushDataToCloud(false);
-  }
-
-  function openAddAreaModal() {
-    isAdminUnlocked = true;
-    applyAdminUI();
-    editingItemRef = null;
-    document.getElementById("areaModalTitle").textContent = "➕ إضافة منطقة جديدة";
-    document.getElementById("areaNameInput").value = "";
-    document.getElementById("areaBranchSelect").value = "المدينة المنورة";
-    document.getElementById("areaPriceInput").value = "2.00";
-    document.getElementById("areaModal").classList.add("open");
-  }
-
-  function openEditAreaByIndex(idx) {
-    const item = activeData[idx];
-    if (!item) return;
-    editingItemRef = idx;
-    document.getElementById("areaModalTitle").textContent = "✏️ تعديل بيانات المنطقة";
-    document.getElementById("areaNameInput").value = item.area;
-    document.getElementById("areaBranchSelect").value = cleanBranchName(item.branch);
-    document.getElementById("areaPriceInput").value = Number(item.price).toFixed(2);
-    document.getElementById("areaModal").classList.add("open");
-  }
-
-  function closeAreaModal() {
-    document.getElementById("areaModal").classList.remove("open");
-    editingItemRef = null;
-  }
-
-  function saveAreaForm(e) {
-    e.preventDefault();
-    const area = document.getElementById("areaNameInput").value.trim();
-    const branch = cleanBranchName(document.getElementById("areaBranchSelect").value);
-    const price = parseFloat(document.getElementById("areaPriceInput").value);
-    if (!area || !branch || isNaN(price)) return;
-
-    if (editingItemRef !== null && activeData[editingItemRef]) {
-      activeData[editingItemRef] = { area, branch, price };
-      showToast("تم تعديل المنطقة بنجاح");
-    } else {
-      activeData.unshift({ area, branch, price });
-      showToast("تمت إضافة المنطقة بنجاح");
-    }
-    saveDataToStorage();
-    renderChips();
-    renderCards();
-    renderManageList();
-    closeAreaModal();
-    pushDataToCloud(false);
-  }
-
-  function deleteAreaByIndex(idx) {
-    if (confirm("هل أنت متأكد من حذف هذه المنطقة؟")) {
-      activeData.splice(idx, 1);
-      saveDataToStorage();
-      renderChips();
-      renderCards();
-      renderManageList();
-      showToast("تم حذف المنطقة");
-      pushDataToCloud(false);
-    }
-  }
-
-  function openManageModal() {
-    renderManageList();
-    document.getElementById("manageModal").classList.add("open");
-  }
-
-  function closeManageModal() {
-    document.getElementById("manageModal").classList.remove("open");
-  }
-
-  function renderManageList() {
-    const listEl = document.getElementById("manageList");
-    if (!listEl) return;
-    const q = normalizeArabic(document.getElementById("manageFilterInput")?.value || "");
-    const filtered = activeData.map((item, idx) => ({ item, idx }))
-      .filter(({ item }) => !q || normalizeArabic(item.area).includes(q) || normalizeArabic(item.branch).includes(q));
-    listEl.innerHTML = filtered.slice(0, 80).map(({ item, idx }) => `
-      <div class="manage-row">
-        <div>
-          <div class="manage-meta">${escapeHtml(item.area)}</div>
-          <div class="manage-sub">${escapeHtml(item.branch)} — ${Number(item.price).toFixed(2)} دينار</div>
-        </div>
-        <div style="display:flex; gap:6px;">
-          <button type="button" class="btn-m btn-m-light" onclick="openEditAreaByIndex(${idx})">✏️</button>
-          <button type="button" class="btn-m btn-m-danger" onclick="deleteAreaByIndex(${idx})">🗑️</button>
-        </div>
-      </div>
-    `).join("");
-  }
-
-  function openAddMenuModal() {
-    editingMenuRef = null;
-    document.getElementById("menuModalTitle").textContent = "➕ إضافة صنف جديد";
-    document.getElementById("menuNameInput").value = "";
-    document.getElementById("menuCategoryInput").value = "";
-    document.getElementById("menuPriceInput").value = "";
-    document.getElementById("menuContentsInput").value = "";
-    document.getElementById("menuItemModal").classList.add("open");
-  }
-
-  function openEditMenuByIndex(idx) {
-    const item = menuItems[idx];
-    if (!item) return;
-    editingMenuRef = idx;
-    document.getElementById("menuModalTitle").textContent = "✏️ تعديل الصنف";
-    document.getElementById("menuNameInput").value = item.name || "";
-    document.getElementById("menuCategoryInput").value = item.category || "";
-    document.getElementById("menuPriceInput").value = item.price || "";
-    document.getElementById("menuContentsInput").value = item.contents || "";
-    document.getElementById("menuItemModal").classList.add("open");
-  }
-
-  function closeMenuModal() {
-    document.getElementById("menuItemModal").classList.remove("open");
-    editingMenuRef = null;
-  }
-
-  function saveMenuForm(e) {
-    e.preventDefault();
-    const name = document.getElementById("menuNameInput").value.trim();
-    const category = document.getElementById("menuCategoryInput").value.trim() || "عام";
-    const price = parseFloat(document.getElementById("menuPriceInput").value) || 0;
-    const contents = document.getElementById("menuContentsInput").value.trim();
-    if (!name || !contents) return;
-
-    if (editingMenuRef !== null && menuItems[editingMenuRef]) {
-      menuItems[editingMenuRef] = { name, category, price, contents };
-      showToast("تم تعديل الصنف بنجاح");
-    } else {
-      menuItems.unshift({ name, category, price, contents });
-      showToast("تمت إضافة الصنف بنجاح");
-    }
-    saveMenuToStorage();
-    renderMenuChips();
-    renderMenuCards();
-    renderManageMenuList();
-    closeMenuModal();
-    pushDataToCloud(false);
-  }
-
-  function deleteMenuByIndex(idx) {
-    if (!confirm("حذف هذا الصنف؟")) return;
-    menuItems.splice(idx, 1);
-    saveMenuToStorage();
-    renderMenuChips();
-    renderMenuCards();
-    renderManageMenuList();
-    showToast("تم حذف الصنف");
-    pushDataToCloud(false);
-  }
-
-  function openManageMenuModal() {
-    renderManageMenuList();
-    document.getElementById("manageMenuModal").classList.add("open");
-  }
-
-  function closeManageMenuModal() {
-    document.getElementById("manageMenuModal").classList.remove("open");
-  }
-
-  function renderManageMenuList() {
-    const listEl = document.getElementById("manageMenuList");
-    if (!listEl) return;
-    const q = normalizeArabic(document.getElementById("manageMenuFilterInput")?.value || "");
-    const filtered = menuItems.map((item, idx) => ({ item, idx }))
-      .filter(({ item }) => !q || normalizeArabic(item.name).includes(q));
-    listEl.innerHTML = filtered.map(({ item, idx }) => `
-      <div class="manage-row">
-        <div>
-          <div class="manage-meta">${escapeHtml(item.name)}</div>
-          <div class="manage-sub">${escapeHtml(item.category || "عام")}</div>
-        </div>
-        <div style="display:flex; gap:6px;">
-          <button type="button" class="btn-m btn-m-light" onclick="openEditMenuByIndex(${idx})">✏️</button>
-          <button type="button" class="btn-m btn-m-danger" onclick="deleteMenuByIndex(${idx})">🗑️</button>
-        </div>
-      </div>
-    `).join("");
-  }
-
-  function openCloudModal() {
-    const cfg = getCloudConfig();
-    document.getElementById("ghOwnerInput").value = cfg.owner;
-    document.getElementById("ghRepoInput").value = cfg.repo;
-    document.getElementById("ghBranchInput").value = cfg.branch;
-    document.getElementById("ghPathInput").value = cfg.path;
-    document.getElementById("apiKeyInput").value = cfg.apiKey;
-    document.getElementById("cloudModal").classList.add("open");
-  }
-
-  function closeCloudModal() {
-    document.getElementById("cloudModal").classList.remove("open");
-  }
-
-  function saveCloudConfig(e) {
-    e.preventDefault();
-    setCloudConfig({
-      owner: document.getElementById("ghOwnerInput").value.trim(),
-      repo: document.getElementById("ghRepoInput").value.trim(),
-      branch: document.getElementById("ghBranchInput").value.trim() || "main",
-      path: document.getElementById("ghPathInput").value.trim() || "data/store.json",
-      apiKey: document.getElementById("apiKeyInput").value.trim()
-    });
-    closeCloudModal();
-    showToast("تم حفظ إعدادات GitHub");
-  }
-
-  function collectAppearanceFromForm() {
-    const fallbackText = tempDarkMode ? "#f8fafc" : "#0f172a";
-    const fallbackIcon = tempDarkMode ? "#f8fafc" : document.getElementById("themeColorPicker").value;
-    const fallbackCardBg = tempDarkMode ? "#1e293b" : "#ffffff";
-
-    const textHex = document.getElementById("textColorHexInput").value.trim();
-    const iconHex = document.getElementById("iconColorHexInput").value.trim();
-    const cardBgHex = document.getElementById("cardBgColorHexInput").value.trim();
-
-    return {
-      darkMode: tempDarkMode,
-      accentColor: document.getElementById("themeColorPicker").value,
-      textColor: /^#[0-9a-fA-F]{6}$/.test(textHex) ? textHex : fallbackText,
-      iconColor: /^#[0-9a-fA-F]{6}$/.test(iconHex) ? iconHex : fallbackIcon,
-      cardBgColor: /^#[0-9a-fA-F]{6}$/.test(cardBgHex) ? cardBgHex : fallbackCardBg,
-      bgImage: document.getElementById("bgImageInput").value.trim(),
-      bgSize: document.getElementById("bgSizeSelect").value,
-      bgPos: document.getElementById("bgPosSelect").value,
-      bgRepeat: document.getElementById("bgRepeatSelect").value,
-      bgAttach: document.getElementById("bgAttachSelect").value,
-      bgOpacity: Number(document.getElementById("bgOpacityRange").value),
-      overlayOpacity: Number(document.getElementById("overlayOpacityRange").value),
-      bgBrightness: Number(document.getElementById("bgBrightnessRange").value),
-      bgContrast: Number(document.getElementById("bgContrastRange").value),
-      bgBlur: Number(document.getElementById("bgBlurRange").value),
-      cardOpacity: Number(document.getElementById("cardOpacityRange").value),
-      cardBlur: siteAppearance.cardBlur ?? 14
-    };
-  }
-
-  function updateRangeLabels(draft) {
-    document.getElementById("bgOpacityVal").textContent = `${draft.bgOpacity}%`;
-    document.getElementById("overlayOpacityVal").textContent = `${draft.overlayOpacity}%`;
-    document.getElementById("bgBrightnessVal").textContent = `${draft.bgBrightness}%`;
-    document.getElementById("bgContrastVal").textContent = `${draft.bgContrast}%`;
-    document.getElementById("bgBlurVal").textContent = `${draft.bgBlur}px`;
-    document.getElementById("cardOpacityVal").textContent = `${draft.cardOpacity}%`;
-  }
-
-  function updateBgPreview(draft) {
-    const imgEl = document.getElementById("bgPreviewImg");
-    const phEl = document.getElementById("bgPreviewPlaceholder");
-    if (!imgEl || !phEl) return;
-    if (draft.bgImage) {
-      imgEl.src = draft.bgImage;
-      imgEl.style.display = "block";
-      imgEl.style.objectFit = draft.bgSize === "contain" ? "contain" : "cover";
-      imgEl.style.objectPosition = draft.bgPos || "center center";
-      imgEl.style.opacity = (draft.bgOpacity / 100).toFixed(2);
-      imgEl.style.filter = `brightness(${draft.bgBrightness}%) contrast(${draft.bgContrast}%) blur(${draft.bgBlur}px)`;
-      phEl.style.display = "none";
-    } else {
-      imgEl.style.display = "none";
-      imgEl.removeAttribute("src");
-      phEl.style.display = "inline";
-    }
-  }
-
-  function livePreviewAppearance() {
-    const draft = collectAppearanceFromForm();
-    updateRangeLabels(draft);
-    updateBgPreview(draft);
-    applySiteAppearance(draft);
-  }
-
-  function openAppearanceModal() {
-    const cfg = { ...getDefaultAppearance(), ...siteAppearance };
-    tempDarkMode = Boolean(cfg.darkMode);
-
-    document.getElementById("modeLightBtn").classList.toggle("active", !tempDarkMode);
-    document.getElementById("modeDarkBtn").classList.toggle("active", tempDarkMode);
-
-    const accent = cfg.accentColor || "#0f172a";
-    const textCol = cfg.textColor || (tempDarkMode ? "#f8fafc" : "#0f172a");
-    const iconCol = cfg.iconColor || (tempDarkMode ? "#f8fafc" : accent);
-    const cardBg = cfg.cardBgColor || (tempDarkMode ? "#1e293b" : "#ffffff");
-
-    document.getElementById("themeColorPicker").value = accent;
-    document.getElementById("themeColorHexInput").value = accent;
-
-    document.getElementById("textColorPicker").value = textCol;
-    document.getElementById("textColorHexInput").value = textCol;
-
-    document.getElementById("iconColorPicker").value = iconCol;
-    document.getElementById("iconColorHexInput").value = iconCol;
-
-    document.getElementById("cardBgColorPicker").value = cardBg;
-    document.getElementById("cardBgColorHexInput").value = cardBg;
-
-    document.getElementById("bgImageInput").value = cfg.bgImage || "";
-    document.getElementById("bgSizeSelect").value = cfg.bgSize || "cover";
-    document.getElementById("bgPosSelect").value = cfg.bgPos || "center center";
-    document.getElementById("bgRepeatSelect").value = cfg.bgRepeat || "no-repeat";
-    document.getElementById("bgAttachSelect").value = cfg.bgAttach || "fixed";
-
-    document.getElementById("bgOpacityRange").value = cfg.bgOpacity ?? 100;
-    document.getElementById("overlayOpacityRange").value = cfg.overlayOpacity ?? 45;
-    document.getElementById("bgBrightnessRange").value = cfg.bgBrightness ?? 100;
-    document.getElementById("bgContrastRange").value = cfg.bgContrast ?? 100;
-    document.getElementById("bgBlurRange").value = cfg.bgBlur ?? 0;
-    document.getElementById("cardOpacityRange").value = cfg.cardOpacity ?? 72;
-
-    livePreviewAppearance();
-    document.getElementById("appearanceModal").classList.add("open");
-  }
-
-  function closeAppearanceModal() {
-    applySiteAppearance(siteAppearance);
-    document.getElementById("appearanceModal").classList.remove("open");
-  }
-
-  function selectDarkMode(d) {
-    tempDarkMode = d;
-    document.getElementById("modeLightBtn").classList.toggle("active", !d);
-    document.getElementById("modeDarkBtn").classList.toggle("active", d);
-    const autoText = d ? "#f8fafc" : "#0f172a";
-    const autoCard = d ? "#1e293b" : "#ffffff";
-    document.getElementById("textColorPicker").value = autoText;
-    document.getElementById("textColorHexInput").value = autoText;
-    document.getElementById("cardBgColorPicker").value = autoCard;
-    document.getElementById("cardBgColorHexInput").value = autoCard;
-    livePreviewAppearance();
-  }
-
-  function onColorSync(kind, hex) {
-    if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
-    if (kind === "theme") {
-      document.getElementById("themeColorPicker").value = hex;
-      document.getElementById("themeColorHexInput").value = hex;
-    } else if (kind === "text") {
-      document.getElementById("textColorPicker").value = hex;
-      document.getElementById("textColorHexInput").value = hex;
-    } else if (kind === "icon") {
-      document.getElementById("iconColorPicker").value = hex;
-      document.getElementById("iconColorHexInput").value = hex;
-    } else if (kind === "cardBg") {
-      document.getElementById("cardBgColorPicker").value = hex;
-      document.getElementById("cardBgColorHexInput").value = hex;
-    }
-    livePreviewAppearance();
-  }
-
-  function onHexSync(kind, val) {
-    const clean = val.startsWith("#") ? val : "#" + val;
-    if (/^#[0-9a-fA-F]{6}$/.test(clean)) {
-      onColorSync(kind, clean);
-    }
-  }
-
-  function handleBgFileUpload(e) {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function (ev) {
-      document.getElementById("bgImageInput").value = ev.target.result;
-      livePreviewAppearance();
-      showToast("تم تحميل الصورة الخلفية");
-    };
-    reader.readAsDataURL(file);
-  }
-
-  function clearBackgroundImage() {
-    document.getElementById("bgImageInput").value = "";
-    const fileInp = document.getElementById("bgImageFileInput");
-    if (fileInp) fileInp.value = "";
-    livePreviewAppearance();
-    showToast("تمت إزالة الصورة الخلفية");
-  }
-
-  function resetAppearanceToDefault() {
-    siteAppearance = getDefaultAppearance();
-    saveAppearanceToStorage();
-    openAppearanceModal();
-    showToast("تمت إعادة ضبط إعدادات المظهر والصورة الخلفية");
-  }
-
-  function saveAppearanceForm(e) {
-    e.preventDefault();
-    siteAppearance = collectAppearanceFromForm();
-    saveAppearanceToStorage();
-    applySiteAppearance(siteAppearance);
-    document.getElementById("appearanceModal").classList.remove("open");
-    showToast("تم حفظ إعدادات المظهر والصورة الخلفية");
-    pushDataToCloud(false);
-  }
+  document.getElementById("nearestPlaceInput")?.addEventListener("keydown", e => {
+    if (e.key === "Enter") searchNearestPlace();
+  });
 
   function exportCSV() {
     const rows = [["المنطقة", "الفرع", "السعر"], ...activeData.map(d => [d.area, d.branch, d.price])];
@@ -4089,17 +3517,10 @@
   document.getElementById("menuSearchInput").addEventListener("input", renderMenuCards);
   document.getElementById("troubleshootSearchInput").addEventListener("input", renderTroubleCards);
   document.getElementById("customSectionSearchInput").addEventListener("input", renderCustomSectionCards);
-  document.getElementById("nearestPlaceInput").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      searchNearestPlace();
-    }
-  });
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      if (activeMainSection === "nearest") clearNearestSearch();
-      else if (activeMainSection === "delivery") clearSearch();
+      if (activeMainSection === "delivery") clearSearch();
       else if (activeMainSection === "menu") clearMenuSearch();
       else if (activeMainSection === "troubleshoot") clearTroubleshootSearch();
       else clearCustomSectionSearch();
@@ -4118,6 +3539,8 @@
     }
   }
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
   window.addEventListener("DOMContentLoaded", () => {
     applySiteAppearance(siteAppearance);
     applyAdminUI();
@@ -4146,5 +3569,6 @@
       : '<span>⛶</span><span>تكبير الخريطة</span>';
   }
 </script>
+
 </body>
 </html>
