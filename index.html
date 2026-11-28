@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام تسعيرة التوصيل وقائمة الأصناف</title>
+  <title>نظام تسعيرة التوصيل وقائمة الأصناف وأقرب فرع</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
       --bg: #f1f5f9;
@@ -19,6 +20,7 @@
       --accent-text: #ffffff;
       --text-main: #0f172a;
       --text-muted: #64748b;
+      --icon-color: #0f172a;
       --border: #e2e8f0;
       --border-alpha: 0.55;
       --green: #10b981;
@@ -30,8 +32,12 @@
       --bg-size: cover;
       --bg-pos: center center;
       --bg-repeat: no-repeat;
+      --bg-attachment: fixed;
       --bg-brightness: 100%;
       --bg-contrast: 100%;
+      --bg-saturate: 100%;
+      --bg-blur: 0px;
+      --bg-opacity: 1;
       --card-bg-override: "";
       --inner-box-bg: rgba(248, 250, 252, 0.85);
       --inner-box-border: #e2e8f0;
@@ -44,6 +50,7 @@
       --surface-rgb: 15, 23, 42;
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
+      --icon-color: #f8fafc;
       --border: #334155;
       --shadow-sm: 0 8px 28px rgba(0, 0, 0, 0.36);
       --bg-overlay: rgba(11, 17, 32, 0.55);
@@ -55,7 +62,7 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: 'Cairo', sans-serif;
+      font-family: 'Cairo', "Segoe UI", Tahoma, Arial, sans-serif;
     }
 
     body {
@@ -65,6 +72,19 @@
       padding: 18px 16px 75px;
       position: relative;
       transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .search-icon,
+    .map-section-title > span:first-child,
+    .map-action-btn > span:first-child,
+    .copy-btn > span:first-child,
+    .main-tab-btn > span:first-child,
+    .item-contents-title,
+    .modal-header h2,
+    .admin-toolbar-btn,
+    .mode-toggle-btn > span:first-child {
+      color: var(--icon-color);
+      transition: color 0.2s ease;
     }
 
     body::before {
@@ -77,8 +97,10 @@
       background-size: var(--bg-size);
       background-position: var(--bg-pos);
       background-repeat: var(--bg-repeat);
-      filter: brightness(var(--bg-brightness)) contrast(var(--bg-contrast));
-      transition: filter 0.15s ease;
+      background-attachment: var(--bg-attachment);
+      opacity: var(--bg-opacity);
+      filter: brightness(var(--bg-brightness)) contrast(var(--bg-contrast)) saturate(var(--bg-saturate)) blur(var(--bg-blur));
+      transition: filter 0.15s ease, opacity 0.15s ease;
     }
 
     body::after {
@@ -93,17 +115,20 @@
 
     .area-card,
     .search-wrapper,
-    .empty-state {
+    .empty-state,
+    .nearest-card-panel {
       background: var(--card-bg-override, rgba(var(--surface-rgb), var(--card-alpha))) !important;
       backdrop-filter: blur(var(--card-blur)) saturate(150%);
       -webkit-backdrop-filter: blur(var(--card-blur)) saturate(150%);
       border: 1.5px solid rgba(255, 255, 255, var(--border-alpha)) !important;
       box-shadow: var(--shadow-sm);
+      color: var(--text-main);
     }
 
     body[data-mode="dark"] .area-card,
     body[data-mode="dark"] .search-wrapper,
-    body[data-mode="dark"] .empty-state {
+    body[data-mode="dark"] .empty-state,
+    body[data-mode="dark"] .nearest-card-panel {
       border-color: rgba(148, 163, 184, 0.22) !important;
     }
 
@@ -117,6 +142,7 @@
       background: rgba(var(--surface-rgb), calc(var(--card-alpha) * 0.92 + 0.08));
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
+      color: var(--text-main);
     }
 
     .main-tabs {
@@ -158,6 +184,10 @@
       box-shadow: 0 8px 22px rgba(15, 23, 42, 0.22) !important;
     }
 
+    .main-tab-btn.active > span:first-child {
+      color: var(--accent-text) !important;
+    }
+
     .main-tab-btn:not(.active) .tab-pill-count {
       background: rgba(148, 163, 184, 0.24) !important;
       color: inherit !important;
@@ -170,7 +200,8 @@
 
     .item-contents-box {
       background: var(--inner-box-bg);
-      border-color: var(--inner-box-border);
+      border: 1px solid var(--inner-box-border);
+      color: var(--text-main);
     }
 
     .main-tab-btn.active,
@@ -212,11 +243,6 @@
       background: rgba(15, 23, 42, 0.72);
       border-color: rgba(148, 163, 184, 0.25);
       color: #e2e8f0;
-    }
-    body[data-mode="dark"] .ingredient-tag {
-      background: rgba(30, 41, 59, 0.85);
-      border-color: #475569;
-      color: #f1f5f9;
     }
     body[data-mode="dark"] .item-notes-text {
       color: #cbd5e1;
@@ -303,8 +329,8 @@
     }
 
     .preset-dot-btn {
-      width: 28px;
-      height: 28px;
+      width: 26px;
+      height: 26px;
       border-radius: 50%;
       border: 2px solid #ffffff;
       box-shadow: 0 0 0 1.5px #cbd5e1;
@@ -328,22 +354,50 @@
       }
     }
 
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .range-row input[type="range"] {
+      flex: 1;
+      accent-color: #7c3aed;
+      cursor: pointer;
+    }
+
+    .range-val {
+      min-width: 52px;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(124, 58, 237, 0.12);
+      color: var(--text-main);
+    }
+
     .bg-preview-box {
       margin-top: 8px;
-      height: 120px;
+      height: 125px;
       border-radius: 12px;
       border: 1.5px dashed #cbd5e1;
-      background-size: cover;
-      background-position: center;
-      background-repeat: no-repeat;
+      background-color: rgba(148, 163, 184, 0.12);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #64748b;
-      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-size: 0.82rem;
       font-weight: 700;
       overflow: hidden;
       position: relative;
+    }
+
+    .bg-preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: all 0.15s ease;
     }
 
     @keyframes splashLogoEntrance {
@@ -524,6 +578,8 @@
     .container {
       opacity: 0;
       transform: translateY(18px);
+      max-width: 1120px;
+      margin: 0 auto;
     }
 
     .container.app-revealed {
@@ -623,11 +679,6 @@
       animation: cardCascadeIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    .container {
-      max-width: 1120px;
-      margin: 0 auto;
-    }
-
     .main-tabs-bar {
       display: flex;
       align-items: center;
@@ -697,7 +748,7 @@
     }
 
     .search-icon {
-      color: #64748b;
+      color: var(--icon-color);
       font-size: 1.2rem;
       display: flex;
       align-items: center;
@@ -716,7 +767,7 @@
     }
 
     .search-input::placeholder {
-      color: #94a3b8;
+      color: var(--text-muted);
       font-weight: 600;
     }
 
@@ -794,7 +845,7 @@
       gap: 7px;
       font-size: 0.85rem;
       font-weight: 800;
-      color: #1e293b;
+      color: var(--text-main);
       cursor: pointer;
       white-space: nowrap;
       box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
@@ -825,7 +876,7 @@
 
     .chip-count {
       font-weight: 700;
-      color: #64748b;
+      color: var(--text-muted);
       font-size: 0.8rem;
     }
 
@@ -837,7 +888,7 @@
       gap: 10px;
       margin-bottom: 16px;
       font-size: 0.85rem;
-      color: #64748b;
+      color: var(--text-muted);
       font-weight: 700;
     }
 
@@ -859,7 +910,7 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      color: #475569;
+      color: var(--text-main);
     }
 
     .count-badge {
@@ -959,15 +1010,15 @@
     .area-name {
       font-size: 1.3rem;
       font-weight: 900;
-      color: #0f172a;
+      color: var(--text-main);
       line-height: 1.25;
       margin-top: 2px;
     }
 
     .item-contents-box {
       margin-top: 6px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
+      background: var(--inner-box-bg);
+      border: 1px solid var(--inner-box-border);
       border-radius: 12px;
       padding: 10px 12px;
       width: 100%;
@@ -976,31 +1027,15 @@
     .item-contents-title {
       font-size: 0.76rem;
       font-weight: 800;
-      color: #64748b;
+      color: var(--text-muted);
       margin-bottom: 5px;
       display: block;
-    }
-
-    .ingredients-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .ingredient-tag {
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      color: #1e293b;
-      font-size: 0.8rem;
-      font-weight: 700;
-      padding: 3px 10px;
-      border-radius: 8px;
     }
 
     .item-notes-text {
       font-size: 0.84rem;
       font-weight: 700;
-      color: #334155;
+      color: var(--text-main);
       line-height: 1.6;
       white-space: pre-line;
     }
@@ -1038,7 +1073,7 @@
       justify-content: space-between;
       align-items: center;
       padding-top: 12px;
-      border-top: 1px solid #f1f5f9;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
       gap: 8px;
       flex-wrap: wrap;
     }
@@ -1098,7 +1133,7 @@
     .coverage-text {
       font-size: 0.8rem;
       font-weight: 700;
-      color: #94a3b8;
+      color: var(--text-muted);
     }
 
     .empty-state {
@@ -1108,7 +1143,7 @@
       border-radius: var(--radius-lg);
       padding: 44px 20px;
       text-align: center;
-      color: #64748b;
+      color: var(--text-muted);
     }
 
     .toast {
@@ -1156,7 +1191,7 @@
     .modal {
       background: #fff;
       width: 100%;
-      max-width: 550px;
+      max-width: 580px;
       border-radius: 18px;
       padding: 22px;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.24);
@@ -1406,6 +1441,144 @@
       display: block;
     }
 
+    /* Nearest Branch Tab (Leaflet + Nominatim + OSRM) */
+    .nearest-search-box {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .nearest-input {
+      flex: 1;
+      min-width: 220px;
+      padding: 11px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text-main);
+      background: var(--inner-box-bg);
+      outline: none;
+    }
+
+    .nearest-input:focus {
+      border-color: var(--accent-color);
+    }
+
+    .nearest-btn-primary {
+      background: var(--accent-color);
+      color: var(--accent-text);
+      border: none;
+      border-radius: 12px;
+      padding: 11px 18px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nearest-btn-secondary {
+      background: var(--inner-box-bg);
+      color: var(--text-main);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nearest-suggestions {
+      margin-top: 8px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: none;
+      background: var(--inner-box-bg);
+    }
+
+    .nearest-suggestion-item {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .nearest-suggestion-item:hover {
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .nearest-suggestion-item:last-child {
+      border-bottom: none;
+    }
+
+    .nearest-result-box {
+      display: none;
+      border-right: 5px solid var(--green);
+      background: var(--inner-box-bg);
+      padding: 14px 16px;
+      border-radius: 12px;
+      margin-top: 14px;
+      border-top: 1px solid var(--inner-box-border);
+      border-bottom: 1px solid var(--inner-box-border);
+      border-left: 1px solid var(--inner-box-border);
+    }
+
+    .nearest-result-title {
+      font-size: 1.12rem;
+      font-weight: 900;
+      color: #059669;
+      margin-bottom: 6px;
+    }
+
+    body[data-mode="dark"] .nearest-result-title {
+      color: #34d399;
+    }
+
+    .nearest-result-details {
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.7;
+      color: var(--text-main);
+    }
+
+    .nearest-all-distances {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .nearest-all-distances > div {
+      padding: 5px 0;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.25);
+    }
+
+    .nearest-all-distances > div:last-child {
+      border-bottom: none;
+    }
+
+    #nearestMapCanvas {
+      height: 440px;
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      z-index: 1;
+    }
+
+    @media (max-width: 760px) {
+      #nearestMapCanvas {
+        height: 330px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1421,7 +1594,6 @@
     </div>
   </div>
 </div>
-
 
 <script>
   setTimeout(function () {
@@ -1447,7 +1619,61 @@
     </div>
   </div>
 
-  <div id="deliverySection" class="view-section">
+  <!-- Tab 1 (First at Top): Nearest Branch Finder -->
+  <div id="nearestSection" class="view-section">
+    <div class="nearest-card-panel" style="border-radius: var(--radius-lg); padding: 18px 20px; margin-bottom: 16px;">
+      <div class="info-strip" style="margin-bottom: 8px;">
+        <div class="info-note">
+          <span class="info-note-dot"></span>
+          <span style="font-size: 1.05rem; font-weight: 900; color: var(--text-main);">📍 معرفة أقرب فرع للموصلي حسب الشارع أو المعلم</span>
+        </div>
+        <div class="count-summary">
+          <span class="count-badge" id="nearestBranchesBadge" onclick="handleSecretTap()">6</span>
+          <span>أفرع معتمدة</span>
+        </div>
+      </div>
+
+      <div class="nearest-search-box">
+        <input
+          id="nearestPlaceInput"
+          type="text"
+          class="nearest-input"
+          placeholder="اكتب اسم الشارع أو المعلم (مثال: تلاع العلي، دوار الواحة، الجامعة الأردنية)..."
+          autocomplete="off"
+        />
+        <button type="button" class="nearest-btn-primary" onclick="searchNearestPlace()">
+          <span>🔎</span>
+          <span>بحث</span>
+        </button>
+        <button type="button" class="nearest-btn-secondary" onclick="useNearestMyLocation()">
+          <span>🎯</span>
+          <span>موقعي الحالي</span>
+        </button>
+        <button type="button" class="esc-btn" onclick="clearNearestSearch()">مسح</button>
+        <button type="button" class="admin-toolbar-btn btn-appearance-top" id="appearanceNearestTopBtn" onclick="openAppearanceModal()">🎨 المظهر والخلفية</button>
+        <button type="button" class="admin-toolbar-btn btn-sections-top" id="sectionsNearestTopBtn" onclick="openManageSectionsModal()">🗂️ إدارة السكشنات</button>
+        <button type="button" class="admin-toolbar-btn btn-cloud-top" id="cloudNearestTopBtn" onclick="openCloudModal()">🆓 مزامنة مجانية</button>
+      </div>
+
+      <div id="nearestSuggestions" class="nearest-suggestions"></div>
+      <div id="nearestStatus" class="info-strip" style="margin-top: 10px; margin-bottom: 0;">
+        يمكنك البحث بالاسم، أو النقر مباشرة على أي نقطة في الخريطة لحساب أقرب فرع بالسيارة.
+      </div>
+
+      <div id="nearestResultBox" class="nearest-result-box">
+        <div id="nearestResultTitle" class="nearest-result-title"></div>
+        <div id="nearestResultDetails" class="nearest-result-details"></div>
+        <div id="nearestAllDistances" class="nearest-all-distances"></div>
+      </div>
+    </div>
+
+    <div class="nearest-card-panel" style="border-radius: var(--radius-lg); padding: 12px;">
+      <div id="nearestMapCanvas"></div>
+    </div>
+  </div>
+
+  <!-- Delivery & Branches Section -->
+  <div id="deliverySection" class="view-section hidden">
     <div class="search-wrapper">
       <span class="search-icon">🔍</span>
       <input
@@ -1456,7 +1682,6 @@
         class="search-input"
         placeholder="اكتب اسم المنطقة هنا... (مثلاً: خلدا، عبدون، مرج الحمام، الرابية)"
         autocomplete="off"
-        autofocus
       />
       <button type="button" class="esc-btn" onclick="clearSearch()" title="مسح البحث">ESC للمسح</button>
       <button type="button" class="admin-toolbar-btn btn-add-top" id="addAreaTopBtn" onclick="openAddAreaModal()">+ إضافة منطقة</button>
@@ -1478,7 +1703,6 @@
         <span id="countLabel">منطقة في جميع الأفرع</span>
       </div>
     </div>
-
 
     <!-- Embedded Google Map -->
     <div class="map-section-card" id="deliveryMapCard">
@@ -1513,6 +1737,7 @@
     <div class="cards-grid" id="cardsGrid"></div>
   </div>
 
+  <!-- Menu Section -->
   <div id="menuSection" class="view-section hidden">
     <div class="search-wrapper">
       <span class="search-icon">🍽️</span>
@@ -1547,6 +1772,7 @@
     <div class="cards-grid" id="menuCardsGrid"></div>
   </div>
 
+  <!-- Troubleshoot Section -->
   <div id="troubleshootSection" class="view-section hidden">
     <div class="search-wrapper">
       <span class="search-icon">🛠️</span>
@@ -1581,6 +1807,7 @@
     <div class="cards-grid" id="troubleCardsGrid"></div>
   </div>
 
+  <!-- Custom Section View -->
   <div id="customSectionView" class="view-section hidden">
     <div class="search-wrapper">
       <span class="search-icon" id="customSectionSearchIcon">📌</span>
@@ -1615,6 +1842,7 @@
 
 <div class="toast" id="toast"></div>
 
+<!-- Modals -->
 <div class="modal-backdrop" id="areaModal">
   <div class="modal">
     <div class="modal-header">
@@ -1783,7 +2011,7 @@
       <button type="button" class="btn-m btn-m-light" onclick="closeManageSectionsModal()">إغلاق</button>
     </div>
     <div class="help-note">
-      يمكنك تعديل أسماء وأيقونات السكشنات الحالية، أو إضافة سكشنات جديدة بالكامل، أو حذف أي سكشن.
+      يمكنك تعديل أسماء وأيقونات السكشنات الحالية أو ترتيبها، أو إضافة سكشنات جديدة بالكامل، أو حذف أي سكشن.
     </div>
     <form id="addSectionForm" onsubmit="addNewSection(event)" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
       <input type="text" id="newSectionIconInput" class="form-control" style="width:74px; text-align:center;" value="📌" maxlength="4" title="أيقونة السكشن" />
@@ -1830,35 +2058,210 @@
   </div>
 </div>
 
+<!-- Enhanced Appearance, Colors, Icons, Font Color & Background Image Controls Modal -->
 <div class="modal-backdrop" id="appearanceModal">
   <div class="modal">
     <div class="modal-header">
-      <h2>🎨 تخصيص المظهر، الشفافية، والخلفية</h2>
+      <h2>🎨 تخصيص الألوان، الأيقونات، الخط، والصورة الخلفية</h2>
       <button type="button" class="btn-m btn-m-light" onclick="closeAppearanceModal()">إغلاق</button>
     </div>
     <form id="appearanceForm" onsubmit="saveAppearanceForm(event)">
       <div class="form-group">
         <label class="form-label">وضع الإضاءة</label>
         <div class="mode-toggle-group">
-          <button type="button" class="mode-toggle-btn" id="modeLightBtn" onclick="selectDarkMode(false)">☀️ وضع فاتح</button>
-          <button type="button" class="mode-toggle-btn" id="modeDarkBtn" onclick="selectDarkMode(true)">🌙 وضع داكن</button>
+          <button type="button" class="mode-toggle-btn" id="modeLightBtn" onclick="selectDarkMode(false)"><span>☀️</span><span>وضع فاتح</span></button>
+          <button type="button" class="mode-toggle-btn" id="modeDarkBtn" onclick="selectDarkMode(true)"><span>🌙</span><span>وضع داكن</span></button>
         </div>
       </div>
+
+      <div class="grid-2-cols">
+        <div class="form-group">
+          <label class="form-label" for="themeColorPicker">لون الثيم والتبويب النشط</label>
+          <div class="color-picker-row">
+            <input type="color" id="themeColorPicker" class="color-wheel-input" value="#0f172a" oninput="onColorSync('theme', this.value)" />
+            <input type="text" id="themeColorHexInput" class="form-control ltr" style="width:105px;" value="#0f172a" maxlength="7" oninput="onHexSync('theme', this.value)" />
+          </div>
+          <div class="preset-dots" style="margin-top:6px;">
+            <button type="button" class="preset-dot-btn" style="background:#0f766e" onclick="onColorSync('theme','#0f766e')"></button>
+            <button type="button" class="preset-dot-btn" style="background:#0f172a" onclick="onColorSync('theme','#0f172a')"></button>
+            <button type="button" class="preset-dot-btn" style="background:#2563eb" onclick="onColorSync('theme','#2563eb')"></button>
+            <button type="button" class="preset-dot-btn" style="background:#7c3aed" onclick="onColorSync('theme','#7c3aed')"></button>
+            <button type="button" class="preset-dot-btn" style="background:#dc2626" onclick="onColorSync('theme','#dc2626')"></button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="textColorPicker">لون الخط الرئيسي للنصوص</label>
+          <div class="color-picker-row">
+            <input type="color" id="textColorPicker" class="color-wheel-input" value="#0f172a" oninput="onColorSync('text', this.value)" />
+            <input type="text" id="textColorHexInput" class="form-control ltr" style="width:105px;" value="#0f172a" maxlength="7" oninput="onHexSync('text', this.value)" />
+          </div>
+          <div class="preset-dots" style="margin-top:6px;">
+            <button type="button" class="preset-dot-btn" style="background:#0f172a" onclick="onColorSync('text','#0f172a')"></button>
+            <button type="button" class="preset-dot-btn" style="background:#f8fafc" onclick="onColorSync('text','#f8fafc')"></button>
+            <button type="button" class="preset-dot-btn" style="background:#1e3a8a" onclick="onColorSync('text','#1e3a8a')"></button>
+            <button type="button" class="preset-dot-btn" style="background:#065f46" onclick="onColorSync('text','#065f46')"></button>
+            <button type="button" class="preset-dot-btn" style="background:#7f1d1d" onclick="onColorSync('text','#7f1d1d')"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2-cols">
+        <div class="form-group">
+          <label class="form-label" for="iconColorPicker">لون جميع الأيقونات والرموز</label>
+          <div class="color-picker-row">
+            <input type="color" id="iconColorPicker" class="color-wheel-input" value="#0f172a" oninput="onColorSync('icon', this.value)" />
+            <input type="text" id="iconColorHexInput" class="form-control ltr" style="width:105px;" value="#0f172a" maxlength="7" oninput="onHexSync('icon', this.value)" />
+          </div>
+          <div class="preset-dots" style="margin-top:6px;">
+            <button type="button" class="preset-dot-btn" style="background:#0f766e" onclick="onColorSync('icon','#0f766e')"></button>
+            <button type="button" class="preset-dot-btn" style="background:#f59e0b" onclick="onColorSync('icon','#f59e0b')"></button>
+            <button type="button" class="preset-dot-btn" style="background:#2563eb" onclick="onColorSync('icon','#2563eb')"></button>
+            <button type="button" class="preset-dot-btn" style="background:#ec4899" onclick="onColorSync('icon','#ec4899')"></button>
+            <button type="button" class="preset-dot-btn" style="background:#10b981" onclick="onColorSync('icon','#10b981')"></button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="cardBgColorPicker">لون خلفية البطاقات والتبويبات</label>
+          <div class="color-picker-row">
+            <input type="color" id="cardBgColorPicker" class="color-wheel-input" value="#ffffff" oninput="onColorSync('cardBg', this.value)" />
+            <input type="text" id="cardBgColorHexInput" class="form-control ltr" style="width:105px;" value="#ffffff" maxlength="7" oninput="onHexSync('cardBg', this.value)" />
+          </div>
+          <div class="preset-dots" style="margin-top:6px;">
+            <button type="button" class="preset-dot-btn" style="background:#ffffff" onclick="onColorSync('cardBg','#ffffff')"></button>
+            <button type="button" class="preset-dot-btn" style="background:#1e293b" onclick="onColorSync('cardBg','#1e293b')"></button>
+            <button type="button" class="preset-dot-btn" style="background:#f0fdfa" onclick="onColorSync('cardBg','#f0fdfa')"></button>
+            <button type="button" class="preset-dot-btn" style="background:#fefce8" onclick="onColorSync('cardBg','#fefce8')"></button>
+          </div>
+        </div>
+      </div>
+
       <div class="form-group">
-        <label class="form-label" for="themeColorPicker">لون الثيم الرئيسي</label>
-        <div class="color-picker-row">
-          <input type="color" id="themeColorPicker" class="color-wheel-input" value="#0f172a" oninput="onThemeColorChange(this.value)" />
-          <input type="text" id="themeColorHexInput" class="form-control ltr" style="width:115px;" value="#0f172a" maxlength="7" oninput="onThemeHexTyped(this.value)" />
+        <label class="form-label" for="bgImageInput">التحكم بالصورة الخلفية (رابط صورة أو رفع ملف من الجهاز)</label>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input type="text" id="bgImageInput" class="form-control ltr" style="flex:1; min-width:200px;" placeholder="https://example.com/bg.jpg أو data:image/..." oninput="livePreviewAppearance()" />
+          <label class="btn-m btn-m-primary" style="cursor:pointer; margin:0;">
+            <span>📁</span>
+            <span>رفع صورة</span>
+            <input type="file" id="bgImageFileInput" accept="image/*" style="display:none;" onchange="handleBgFileUpload(event)" />
+          </label>
+          <button type="button" class="btn-m btn-m-danger" onclick="clearBackgroundImage()">إزالة الصورة</button>
+        </div>
+
+        <div class="bg-preview-box" id="bgPreviewBox">
+          <span id="bgPreviewPlaceholder">معاينة الصورة الخلفية وتأثيراتها</span>
+          <img id="bgPreviewImg" style="display:none;" alt="معاينة الخلفية" />
         </div>
       </div>
+
+      <div class="grid-2-cols">
+        <div class="form-group">
+          <label class="form-label" for="bgSizeSelect">احتواء / مقاس الصورة (Background Size)</label>
+          <select id="bgSizeSelect" class="form-control" onchange="livePreviewAppearance()">
+            <option value="cover">تغطية كاملة (cover)</option>
+            <option value="contain">احتواء كامل (contain)</option>
+            <option value="100% 100%">مطابقة الأبعاد (100% 100%)</option>
+            <option value="auto">حجم أصلي (auto)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="bgPosSelect">موضع الصورة (Background Position)</label>
+          <select id="bgPosSelect" class="form-control" onchange="livePreviewAppearance()">
+            <option value="center center">وسط (Center)</option>
+            <option value="top center">أعلى الوسط (Top)</option>
+            <option value="bottom center">أسفل الوسط (Bottom)</option>
+            <option value="left center">يسار (Left)</option>
+            <option value="right center">يمين (Right)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2-cols">
+        <div class="form-group">
+          <label class="form-label" for="bgRepeatSelect">تكرار الصورة (Background Repeat)</label>
+          <select id="bgRepeatSelect" class="form-control" onchange="livePreviewAppearance()">
+            <option value="no-repeat">بدون تكرار (no-repeat)</option>
+            <option value="repeat">تكرار كامل (repeat)</option>
+            <option value="repeat-x">تكرار أفقي (repeat-x)</option>
+            <option value="repeat-y">تكرار عمودي (repeat-y)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="bgAttachSelect">ثبات الصورة أثناء التمرير</label>
+          <select id="bgAttachSelect" class="form-control" onchange="livePreviewAppearance()">
+            <option value="fixed">ثابتة (Fixed)</option>
+            <option value="scroll">تتحرك مع الصفحة (Scroll)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2-cols">
+        <div class="form-group">
+          <label class="form-label">شفافية الصورة الخلفية</label>
+          <div class="range-row">
+            <input type="range" id="bgOpacityRange" min="5" max="100" step="1" value="100" oninput="livePreviewAppearance()" />
+            <span class="range-val" id="bgOpacityVal">100%</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">طبقة التعتيم / التفتيح فوق الخلفية</label>
+          <div class="range-row">
+            <input type="range" id="overlayOpacityRange" min="0" max="95" step="1" value="45" oninput="livePreviewAppearance()" />
+            <span class="range-val" id="overlayOpacityVal">45%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2-cols">
+        <div class="form-group">
+          <label class="form-label">سطوع الصورة الخلفية</label>
+          <div class="range-row">
+            <input type="range" id="bgBrightnessRange" min="30" max="170" step="1" value="100" oninput="livePreviewAppearance()" />
+            <span class="range-val" id="bgBrightnessVal">100%</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">تباين / تشبع الصورة الخلفية</label>
+          <div class="range-row">
+            <input type="range" id="bgContrastRange" min="40" max="180" step="1" value="100" oninput="livePreviewAppearance()" />
+            <span class="range-val" id="bgContrastVal">100%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2-cols">
+        <div class="form-group">
+          <label class="form-label">ضبابية (Blur) الصورة الخلفية</label>
+          <div class="range-row">
+            <input type="range" id="bgBlurRange" min="0" max="24" step="1" value="0" oninput="livePreviewAppearance()" />
+            <span class="range-val" id="bgBlurVal">0px</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">شفافية البطاقات الزجاجية</label>
+          <div class="range-row">
+            <input type="range" id="cardOpacityRange" min="15" max="100" step="1" value="72" oninput="livePreviewAppearance()" />
+            <span class="range-val" id="cardOpacityVal">72%</span>
+          </div>
+        </div>
+      </div>
+
       <div class="modal-actions">
         <button type="submit" class="btn-m btn-m-success">💾 حفظ ونشر للجميع</button>
+        <button type="button" class="btn-m btn-m-danger" onclick="resetAppearanceToDefault()">↩️ إعادة ضبط المظهر</button>
         <button type="button" class="btn-m btn-m-light" onclick="closeAppearanceModal()">إلغاء</button>
       </div>
     </form>
   </div>
 </div>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
   const STORAGE_KEY = "delivery_rates_custom_v1";
   const MENU_STORAGE_KEY = "restaurant_menu_items_v1";
@@ -1882,9 +2285,11 @@
   let editingMenuRef = null;
   let editingTroubleRef = null;
   let editingCustomCardRef = null;
-  let activeMainSection = "delivery";
+
+  let activeMainSection = "nearest";
 
   const DEFAULT_SECTIONS = [
+    { id: "nearest", name: "أقرب فرع", icon: "📍", type: "builtin" },
     { id: "delivery", name: "التوصيل والأفرع", icon: "🛵", type: "builtin" },
     { id: "menu", name: "الأصناف ومحتوياتها", icon: "🍽️", type: "builtin" },
     { id: "troubleshoot", name: "دليل حل المشاكل", icon: "🛠️", type: "builtin" }
@@ -2074,7 +2479,21 @@
     { area: "أم العمد", branch: "المقابلين", price: 7.00 },
     { area: "ام الكندم", branch: "المقابلين", price: 3.50 },
     { area: "الأندلسية", branch: "المقابلين", price: 7.00 }
+];
+
+  const MOUSALI_BRANCHES = [
+    { name: "شاورما وفروج الموصلي فرع عبدالله غوشه", lat: 31.963355, lng: 35.856287 },
+    { name: "AlMousali Restaurant AlJubeiha", lat: 32.028537, lng: 35.868590 },
+    { name: "شاورما وفروج الموصلي", lat: 31.957658, lng: 35.867448 },
+    { name: "شاورما وفروج الموصلي فرع دابوق", lat: 31.997810, lng: 35.830118 },
+    { name: "شاورما وفروج الموصلي فرع شارع المدينة المنورة", lat: 31.995669, lng: 35.871372 },
+    { name: "شاورما وفروج الموصلي فرع المقابلين", lat: 31.918405, lng: 35.906491 }
   ];
+
+  let nearestMap = null;
+  let nearestUserMarker = null;
+  let nearestRouteLine = null;
+  let nearestMapInitialized = false;
 
   let activeData = loadSavedData();
   let menuItems = loadSavedMenu();
@@ -2092,7 +2511,12 @@
       const raw = localStorage.getItem(SECTIONS_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          if (!parsed.some(s => s.id === "nearest") && parsed.some(s => s.id === "delivery")) {
+            return [{ id: "nearest", name: "أقرب فرع", icon: "📍", type: "builtin" }, ...parsed];
+          }
+          return parsed;
+        }
       }
     } catch (e) {}
     return DEFAULT_SECTIONS.map(s => ({ ...s }));
@@ -2136,6 +2560,7 @@
   }
 
   function getSectionItemCount(secId) {
+    if (secId === "nearest") return MOUSALI_BRANCHES.length;
     if (secId === "delivery") return activeData.length;
     if (secId === "menu") return menuItems.length;
     if (secId === "troubleshoot") return troubleItems.length;
@@ -2169,10 +2594,21 @@
     return {
       darkMode: false,
       accentColor: "#0f172a",
+      textColor: "",
+      iconColor: "",
+      cardBgColor: "",
       cardOpacity: 72,
       cardBlur: 14,
       bgImage: "",
-      overlayOpacity: 45
+      bgSize: "cover",
+      bgPos: "center center",
+      bgRepeat: "no-repeat",
+      bgAttach: "fixed",
+      bgOpacity: 100,
+      overlayOpacity: 45,
+      bgBrightness: 100,
+      bgContrast: 100,
+      bgBlur: 0
     };
   }
 
@@ -2198,21 +2634,64 @@
     return luminance > 0.62 ? "#0f172a" : "#ffffff";
   }
 
+  function hexToRgbTuple(hex) {
+    const clean = (hex || "#ffffff").replace("#", "");
+    if (clean.length !== 6) return null;
+    const r = parseInt(clean.substring(0, 2), 16);
+    const g = parseInt(clean.substring(2, 4), 16);
+    const b = parseInt(clean.substring(4, 6), 16);
+    if ([r, g, b].some(isNaN)) return null;
+    return `${r}, ${g}, ${b}`;
+  }
+
   function applySiteAppearance(appCfg) {
     const cfg = { ...getDefaultAppearance(), ...(appCfg || siteAppearance) };
     if (cfg.darkMode) document.body.setAttribute("data-mode", "dark");
     else document.body.removeAttribute("data-mode");
+
     const rootStyle = document.documentElement.style;
-    rootStyle.setProperty("--accent-color", cfg.accentColor);
-    rootStyle.setProperty("--dark-pill", cfg.accentColor);
-    rootStyle.setProperty("--accent-text", getContrastTextColor(cfg.accentColor));
-    rootStyle.setProperty("--card-alpha", (cfg.cardOpacity / 100).toFixed(2));
+    const accent = cfg.accentColor || "#0f172a";
+    rootStyle.setProperty("--accent-color", accent);
+    rootStyle.setProperty("--dark-pill", accent);
+    rootStyle.setProperty("--accent-text", getContrastTextColor(accent));
+
+    if (cfg.textColor && /^#[0-9a-fA-F]{6}$/.test(cfg.textColor)) {
+      rootStyle.setProperty("--text-main", cfg.textColor);
+    } else {
+      rootStyle.setProperty("--text-main", cfg.darkMode ? "#f8fafc" : "#0f172a");
+    }
+
+    if (cfg.iconColor && /^#[0-9a-fA-F]{6}$/.test(cfg.iconColor)) {
+      rootStyle.setProperty("--icon-color", cfg.iconColor);
+    } else {
+      rootStyle.setProperty("--icon-color", cfg.darkMode ? "#f8fafc" : accent);
+    }
+
+    const cardAlpha = (Number(cfg.cardOpacity) / 100).toFixed(2);
+    if (cfg.cardBgColor && /^#[0-9a-fA-F]{6}$/.test(cfg.cardBgColor)) {
+      const rgbTuple = hexToRgbTuple(cfg.cardBgColor);
+      rootStyle.setProperty("--card-bg-override", `rgba(${rgbTuple}, ${cardAlpha})`);
+    } else {
+      rootStyle.setProperty("--card-bg-override", "");
+    }
+
+    rootStyle.setProperty("--card-alpha", cardAlpha);
     rootStyle.setProperty("--card-blur", `${cfg.cardBlur}px`);
-    const overlayAlpha = (cfg.overlayOpacity / 100).toFixed(2);
+
+    const overlayAlpha = (Number(cfg.overlayOpacity) / 100).toFixed(2);
     const baseRgb = cfg.darkMode ? "11, 17, 32" : "241, 245, 249";
     rootStyle.setProperty("--bg-overlay", `rgba(${baseRgb}, ${overlayAlpha})`);
+
     const bg = (cfg.bgImage || "").trim();
     rootStyle.setProperty("--bg-image", bg ? `url("${bg.replace(/"/g, '\"')}")` : "none");
+    rootStyle.setProperty("--bg-size", cfg.bgSize || "cover");
+    rootStyle.setProperty("--bg-pos", cfg.bgPos || "center center");
+    rootStyle.setProperty("--bg-repeat", cfg.bgRepeat || "no-repeat");
+    rootStyle.setProperty("--bg-attachment", cfg.bgAttach || "fixed");
+    rootStyle.setProperty("--bg-opacity", (Number(cfg.bgOpacity ?? 100) / 100).toFixed(2));
+    rootStyle.setProperty("--bg-brightness", `${cfg.bgBrightness ?? 100}%`);
+    rootStyle.setProperty("--bg-contrast", `${cfg.bgContrast ?? 100}%`);
+    rootStyle.setProperty("--bg-blur", `${cfg.bgBlur ?? 0}px`);
   }
 
   function triggerSectionAnimation(sectionEl) {
@@ -2226,17 +2705,26 @@
     activeMainSection = sectionId;
     renderMainTabs();
 
+    const nearestEl = document.getElementById("nearestSection");
     const delEl = document.getElementById("deliverySection");
     const menuEl = document.getElementById("menuSection");
     const troubleEl = document.getElementById("troubleshootSection");
     const customEl = document.getElementById("customSectionView");
 
+    nearestEl.classList.add("hidden");
     delEl.classList.add("hidden");
     menuEl.classList.add("hidden");
     troubleEl.classList.add("hidden");
     customEl.classList.add("hidden");
 
-    if (sectionId === "delivery") {
+    if (sectionId === "nearest") {
+      nearestEl.classList.remove("hidden");
+      initNearestBranchMap();
+      setTimeout(() => {
+        if (nearestMap) nearestMap.invalidateSize();
+      }, 80);
+      triggerSectionAnimation(nearestEl);
+    } else if (sectionId === "delivery") {
       delEl.classList.remove("hidden");
       renderChips();
       renderCards();
@@ -2266,6 +2754,167 @@
 
   function updateTopTabCounts() {
     renderMainTabs();
+  }
+
+  function initNearestBranchMap() {
+    if (nearestMapInitialized || typeof L === "undefined") return;
+    const mapEl = document.getElementById("nearestMapCanvas");
+    if (!mapEl) return;
+
+    nearestMap = L.map("nearestMapCanvas").setView([31.975, 35.875], 12);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(nearestMap);
+
+    MOUSALI_BRANCHES.forEach(b => {
+      L.marker([b.lat, b.lng])
+        .addTo(nearestMap)
+        .bindPopup(`<strong>${escapeHtml(b.name)}</strong>`);
+    });
+
+    nearestMap.on("click", (e) => {
+      evaluateNearestPoint(e.latlng.lat, e.latlng.lng, "النقطة المحددة على الخريطة");
+    });
+
+    nearestMapInitialized = true;
+  }
+
+  function clearNearestSearch() {
+    const input = document.getElementById("nearestPlaceInput");
+    const suggEl = document.getElementById("nearestSuggestions");
+    const resBox = document.getElementById("nearestResultBox");
+    const statusEl = document.getElementById("nearestStatus");
+    if (input) { input.value = ""; input.focus(); }
+    if (suggEl) { suggEl.innerHTML = ""; suggEl.style.display = "none"; }
+    if (resBox) resBox.style.display = "none";
+    if (statusEl) statusEl.textContent = "يمكنك البحث بالاسم، أو النقر مباشرة على أي نقطة في الخريطة لحساب أقرب فرع بالسيارة.";
+    if (nearestMap && nearestUserMarker) { nearestMap.removeLayer(nearestUserMarker); nearestUserMarker = null; }
+    if (nearestMap && nearestRouteLine) { nearestMap.removeLayer(nearestRouteLine); nearestRouteLine = null; }
+  }
+
+  async function searchNearestPlace() {
+    initNearestBranchMap();
+    const q = document.getElementById("nearestPlaceInput").value.trim();
+    const statusEl = document.getElementById("nearestStatus");
+    const suggEl = document.getElementById("nearestSuggestions");
+    suggEl.innerHTML = "";
+    suggEl.style.display = "none";
+
+    if (!q) {
+      statusEl.textContent = "يرجى إدخال اسم الشارع أو المعلم أولاً.";
+      return;
+    }
+
+    statusEl.textContent = "جاري البحث عن الموقع...";
+    try {
+      const query = encodeURIComponent(`${q}, الأردن`);
+      const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=jo&limit=5&accept-language=ar&q=${query}`;
+      const res = await fetch(url);
+      const data = await res.json();
+
+      if (!data.length) {
+        statusEl.textContent = "لم يتم العثور على نتائج مطابقة، جرّب صياغة أخرى أو انقر على الخريطة.";
+        return;
+      }
+
+      if (data.length === 1) {
+        statusEl.textContent = `تم اختيار: ${data[0].display_name}`;
+        evaluateNearestPoint(parseFloat(data[0].lat), parseFloat(data[0].lon), data[0].display_name);
+      } else {
+        statusEl.textContent = "اختر الموقع الأنسب من القائمة:";
+        suggEl.style.display = "block";
+        data.forEach(item => {
+          const div = document.createElement("div");
+          div.className = "nearest-suggestion-item";
+          div.textContent = item.display_name;
+          div.onclick = () => {
+            suggEl.style.display = "none";
+            document.getElementById("nearestPlaceInput").value = item.display_name;
+            evaluateNearestPoint(parseFloat(item.lat), parseFloat(item.lon), item.display_name);
+          };
+          suggEl.appendChild(div);
+        });
+      }
+    } catch (err) {
+      statusEl.textContent = "حدث خطأ أثناء الاتصال بخدمة البحث المجانية.";
+    }
+  }
+
+  function useNearestMyLocation() {
+    initNearestBranchMap();
+    const statusEl = document.getElementById("nearestStatus");
+    if (!navigator.geolocation) {
+      statusEl.textContent = "المتصفح لا يدعم تحديد الموقع الجغرافي.";
+      return;
+    }
+    statusEl.textContent = "جاري تحديد موقعك الحالي...";
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        evaluateNearestPoint(pos.coords.latitude, pos.coords.longitude, "موقعي الحالي");
+      },
+      () => {
+        statusEl.textContent = "تعذر الوصول إلى موقعك الحالي، تأكد من صلاحيات الموقع.";
+      }
+    );
+  }
+
+  async function evaluateNearestPoint(lat, lng, label) {
+    initNearestBranchMap();
+    const statusEl = document.getElementById("nearestStatus");
+    const resultBox = document.getElementById("nearestResultBox");
+    statusEl.textContent = "جاري حساب المسافات الفعلية إلى الفروع الـ 6...";
+
+    if (nearestUserMarker) nearestMap.removeLayer(nearestUserMarker);
+    nearestUserMarker = L.marker([lat, lng]).addTo(nearestMap).bindPopup(escapeHtml(label)).openPopup();
+
+    const calculated = [];
+
+    for (const b of MOUSALI_BRANCHES) {
+      try {
+        const url = `https://router.project-osrm.org/route/v1/driving/${lng},${lat};${b.lng},${b.lat}?overview=full&geometries=geojson`;
+        const res = await fetch(url);
+        const json = await res.json();
+
+        if (json.routes && json.routes.length > 0) {
+          const route = json.routes[0];
+          calculated.push({
+            name: b.name,
+            distanceKm: route.distance / 1000,
+            durationMin: Math.round(route.duration / 60),
+            geometry: route.geometry
+          });
+        }
+      } catch (e) {}
+    }
+
+    if (!calculated.length) {
+      statusEl.textContent = "تعذر حساب المسار حالياً، حاول مرة أخرى بعد قليل.";
+      return;
+    }
+
+    calculated.sort((a, b) => a.distanceKm - b.distanceKm);
+    const nearest = calculated[0];
+
+    if (nearestRouteLine) nearestMap.removeLayer(nearestRouteLine);
+    const coords = nearest.geometry.coordinates.map(c => [c[1], c[0]]);
+    const activeAccent = getComputedStyle(document.documentElement).getPropertyValue("--accent-color").trim() || "#0f766e";
+    nearestRouteLine = L.polyline(coords, { color: activeAccent, weight: 5 }).addTo(nearestMap);
+    nearestMap.fitBounds(nearestRouteLine.getBounds(), { padding: [30, 30] });
+
+    document.getElementById("nearestResultTitle").textContent = `أقرب فرع: ${nearest.name}`;
+    document.getElementById("nearestResultDetails").innerHTML = `
+      <strong>المسافة الفعلية بالسيارة:</strong> ${nearest.distanceKm.toFixed(2)} كم <br>
+      <strong>الوقت التقريبي للوصول:</strong> ${nearest.durationMin} دقيقة
+    `;
+
+    document.getElementById("nearestAllDistances").innerHTML =
+      "<strong>ترتيب الفروع حسب المسافة الفعلية:</strong>" +
+      calculated.map((item, idx) =>
+        `<div>${idx + 1}. ${escapeHtml(item.name)} — <strong>${item.distanceKm.toFixed(2)} كم</strong> (${item.durationMin} د)</div>`
+      ).join("");
+
+    resultBox.style.display = "block";
+    statusEl.textContent = `تم الحساب بنجاح لنقطة: ${label}`;
   }
 
   function getCloudConfig() {
@@ -2671,7 +3320,6 @@
     }).join("");
   }
 
-  // Troubleshooting Guide Functions
   function renderTroubleChips() {
     const counts = {};
     troubleItems.forEach(item => { const c = item.category || "عام"; counts[c] = (counts[c] || 0) + 1; });
@@ -2831,7 +3479,6 @@
     `).join("");
   }
 
-  // Custom Dynamic Sections & Cards
   function clearCustomSectionSearch() {
     const i = document.getElementById("customSectionSearchInput");
     i.value = "";
@@ -2933,7 +3580,6 @@
     }
   }
 
-  // Admin Section Management (Add / Rename / Delete Sections)
   function openManageSectionsModal() {
     renderManageSectionsList();
     document.getElementById("manageSectionsModal").classList.add("open");
@@ -2948,16 +3594,29 @@
     if (!listEl) return;
     listEl.innerHTML = sectionsConfig.map((sec, idx) => `
       <div class="manage-row">
-        <div style="display:flex; align-items:center; gap:8px; flex:1;">
+        <div style="display:flex; align-items:center; gap:6px; flex:1;">
           <input type="text" id="secIcon_${idx}" class="form-control" style="width:52px; padding:6px; text-align:center;" value="${escapeHtml(sec.icon || '📌')}" maxlength="4" />
           <input type="text" id="secName_${idx}" class="form-control" style="flex:1; padding:6px 10px;" value="${escapeHtml(sec.name)}" />
         </div>
-        <div style="display:flex; gap:6px;">
+        <div style="display:flex; gap:4px;">
+          ${idx > 0 ? `<button type="button" class="btn-m btn-m-light" onclick="moveSection(${idx}, -1)" title="تحريك للأعلى">⬆️</button>` : ""}
+          ${idx < sectionsConfig.length - 1 ? `<button type="button" class="btn-m btn-m-light" onclick="moveSection(${idx}, 1)" title="تحريك للأسفل">⬇️</button>` : ""}
           <button type="button" class="btn-m btn-m-success" onclick="renameSectionAt(${idx})" title="حفظ التعديل">💾</button>
           <button type="button" class="btn-m btn-m-danger" onclick="deleteSectionAt(${idx})" title="حذف السكشن">🗑️</button>
         </div>
       </div>
     `).join("");
+  }
+
+  function moveSection(idx, delta) {
+    const target = idx + delta;
+    if (target < 0 || target >= sectionsConfig.length) return;
+    const temp = sectionsConfig[idx];
+    sectionsConfig[idx] = sectionsConfig[target];
+    sectionsConfig[target] = temp;
+    saveSectionsToStorage();
+    renderManageSectionsList();
+    pushDataToCloud(false);
   }
 
   function addNewSection(e) {
@@ -2998,7 +3657,7 @@
       return;
     }
     const sec = sectionsConfig[idx];
-    if (!confirm(`هل أنت متأكد من حذف سكشن "${sec.name}"؟`)) return;
+    if (!confirm(`هل أنت متأكد من حذف سكشن "${sec.name}"`)) return;
     sectionsConfig.splice(idx, 1);
     if (sec.type === "custom") {
       delete customSectionCards[sec.id];
@@ -3013,7 +3672,6 @@
     pushDataToCloud(false);
   }
 
-  // Area Modals
   function openAddAreaModal() {
     isAdminUnlocked = true;
     applyAdminUI();
@@ -3104,7 +3762,6 @@
     `).join("");
   }
 
-  // Menu Modals
   function openAddMenuModal() {
     editingMenuRef = null;
     document.getElementById("menuModalTitle").textContent = "➕ إضافة صنف جديد";
@@ -3195,7 +3852,6 @@
     `).join("");
   }
 
-  // Cloud & Appearance Modals
   function openCloudModal() {
     const cfg = getCloudConfig();
     document.getElementById("ghOwnerInput").value = cfg.owner;
@@ -3223,16 +3879,114 @@
     showToast("تم حفظ إعدادات GitHub");
   }
 
+  function collectAppearanceFromForm() {
+    const fallbackText = tempDarkMode ? "#f8fafc" : "#0f172a";
+    const fallbackIcon = tempDarkMode ? "#f8fafc" : document.getElementById("themeColorPicker").value;
+    const fallbackCardBg = tempDarkMode ? "#1e293b" : "#ffffff";
+
+    const textHex = document.getElementById("textColorHexInput").value.trim();
+    const iconHex = document.getElementById("iconColorHexInput").value.trim();
+    const cardBgHex = document.getElementById("cardBgColorHexInput").value.trim();
+
+    return {
+      darkMode: tempDarkMode,
+      accentColor: document.getElementById("themeColorPicker").value,
+      textColor: /^#[0-9a-fA-F]{6}$/.test(textHex) ? textHex : fallbackText,
+      iconColor: /^#[0-9a-fA-F]{6}$/.test(iconHex) ? iconHex : fallbackIcon,
+      cardBgColor: /^#[0-9a-fA-F]{6}$/.test(cardBgHex) ? cardBgHex : fallbackCardBg,
+      bgImage: document.getElementById("bgImageInput").value.trim(),
+      bgSize: document.getElementById("bgSizeSelect").value,
+      bgPos: document.getElementById("bgPosSelect").value,
+      bgRepeat: document.getElementById("bgRepeatSelect").value,
+      bgAttach: document.getElementById("bgAttachSelect").value,
+      bgOpacity: Number(document.getElementById("bgOpacityRange").value),
+      overlayOpacity: Number(document.getElementById("overlayOpacityRange").value),
+      bgBrightness: Number(document.getElementById("bgBrightnessRange").value),
+      bgContrast: Number(document.getElementById("bgContrastRange").value),
+      bgBlur: Number(document.getElementById("bgBlurRange").value),
+      cardOpacity: Number(document.getElementById("cardOpacityRange").value),
+      cardBlur: siteAppearance.cardBlur ?? 14
+    };
+  }
+
+  function updateRangeLabels(draft) {
+    document.getElementById("bgOpacityVal").textContent = `${draft.bgOpacity}%`;
+    document.getElementById("overlayOpacityVal").textContent = `${draft.overlayOpacity}%`;
+    document.getElementById("bgBrightnessVal").textContent = `${draft.bgBrightness}%`;
+    document.getElementById("bgContrastVal").textContent = `${draft.bgContrast}%`;
+    document.getElementById("bgBlurVal").textContent = `${draft.bgBlur}px`;
+    document.getElementById("cardOpacityVal").textContent = `${draft.cardOpacity}%`;
+  }
+
+  function updateBgPreview(draft) {
+    const imgEl = document.getElementById("bgPreviewImg");
+    const phEl = document.getElementById("bgPreviewPlaceholder");
+    if (!imgEl || !phEl) return;
+    if (draft.bgImage) {
+      imgEl.src = draft.bgImage;
+      imgEl.style.display = "block";
+      imgEl.style.objectFit = draft.bgSize === "contain" ? "contain" : "cover";
+      imgEl.style.objectPosition = draft.bgPos || "center center";
+      imgEl.style.opacity = (draft.bgOpacity / 100).toFixed(2);
+      imgEl.style.filter = `brightness(${draft.bgBrightness}%) contrast(${draft.bgContrast}%) blur(${draft.bgBlur}px)`;
+      phEl.style.display = "none";
+    } else {
+      imgEl.style.display = "none";
+      imgEl.removeAttribute("src");
+      phEl.style.display = "inline";
+    }
+  }
+
+  function livePreviewAppearance() {
+    const draft = collectAppearanceFromForm();
+    updateRangeLabels(draft);
+    updateBgPreview(draft);
+    applySiteAppearance(draft);
+  }
+
   function openAppearanceModal() {
-    tempDarkMode = Boolean(siteAppearance.darkMode);
-    document.getElementById("themeColorPicker").value = siteAppearance.accentColor || "#0f172a";
-    document.getElementById("themeColorHexInput").value = siteAppearance.accentColor || "#0f172a";
+    const cfg = { ...getDefaultAppearance(), ...siteAppearance };
+    tempDarkMode = Boolean(cfg.darkMode);
+
     document.getElementById("modeLightBtn").classList.toggle("active", !tempDarkMode);
     document.getElementById("modeDarkBtn").classList.toggle("active", tempDarkMode);
+
+    const accent = cfg.accentColor || "#0f172a";
+    const textCol = cfg.textColor || (tempDarkMode ? "#f8fafc" : "#0f172a");
+    const iconCol = cfg.iconColor || (tempDarkMode ? "#f8fafc" : accent);
+    const cardBg = cfg.cardBgColor || (tempDarkMode ? "#1e293b" : "#ffffff");
+
+    document.getElementById("themeColorPicker").value = accent;
+    document.getElementById("themeColorHexInput").value = accent;
+
+    document.getElementById("textColorPicker").value = textCol;
+    document.getElementById("textColorHexInput").value = textCol;
+
+    document.getElementById("iconColorPicker").value = iconCol;
+    document.getElementById("iconColorHexInput").value = iconCol;
+
+    document.getElementById("cardBgColorPicker").value = cardBg;
+    document.getElementById("cardBgColorHexInput").value = cardBg;
+
+    document.getElementById("bgImageInput").value = cfg.bgImage || "";
+    document.getElementById("bgSizeSelect").value = cfg.bgSize || "cover";
+    document.getElementById("bgPosSelect").value = cfg.bgPos || "center center";
+    document.getElementById("bgRepeatSelect").value = cfg.bgRepeat || "no-repeat";
+    document.getElementById("bgAttachSelect").value = cfg.bgAttach || "fixed";
+
+    document.getElementById("bgOpacityRange").value = cfg.bgOpacity ?? 100;
+    document.getElementById("overlayOpacityRange").value = cfg.overlayOpacity ?? 45;
+    document.getElementById("bgBrightnessRange").value = cfg.bgBrightness ?? 100;
+    document.getElementById("bgContrastRange").value = cfg.bgContrast ?? 100;
+    document.getElementById("bgBlurRange").value = cfg.bgBlur ?? 0;
+    document.getElementById("cardOpacityRange").value = cfg.cardOpacity ?? 72;
+
+    livePreviewAppearance();
     document.getElementById("appearanceModal").classList.add("open");
   }
 
   function closeAppearanceModal() {
+    applySiteAppearance(siteAppearance);
     document.getElementById("appearanceModal").classList.remove("open");
   }
 
@@ -3240,25 +3994,74 @@
     tempDarkMode = d;
     document.getElementById("modeLightBtn").classList.toggle("active", !d);
     document.getElementById("modeDarkBtn").classList.toggle("active", d);
+    const autoText = d ? "#f8fafc" : "#0f172a";
+    const autoCard = d ? "#1e293b" : "#ffffff";
+    document.getElementById("textColorPicker").value = autoText;
+    document.getElementById("textColorHexInput").value = autoText;
+    document.getElementById("cardBgColorPicker").value = autoCard;
+    document.getElementById("cardBgColorHexInput").value = autoCard;
+    livePreviewAppearance();
   }
 
-  function onThemeColorChange(v) {
-    document.getElementById("themeColorHexInput").value = v;
+  function onColorSync(kind, hex) {
+    if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+    if (kind === "theme") {
+      document.getElementById("themeColorPicker").value = hex;
+      document.getElementById("themeColorHexInput").value = hex;
+    } else if (kind === "text") {
+      document.getElementById("textColorPicker").value = hex;
+      document.getElementById("textColorHexInput").value = hex;
+    } else if (kind === "icon") {
+      document.getElementById("iconColorPicker").value = hex;
+      document.getElementById("iconColorHexInput").value = hex;
+    } else if (kind === "cardBg") {
+      document.getElementById("cardBgColorPicker").value = hex;
+      document.getElementById("cardBgColorHexInput").value = hex;
+    }
+    livePreviewAppearance();
   }
 
-  function onThemeHexTyped(v) {
-    if (/^#[0-9a-fA-F]{6}$/.test(v)) document.getElementById("themeColorPicker").value = v;
+  function onHexSync(kind, val) {
+    const clean = val.startsWith("#") ? val : "#" + val;
+    if (/^#[0-9a-fA-F]{6}$/.test(clean)) {
+      onColorSync(kind, clean);
+    }
+  }
+
+  function handleBgFileUpload(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (ev) {
+      document.getElementById("bgImageInput").value = ev.target.result;
+      livePreviewAppearance();
+      showToast("تم تحميل الصورة الخلفية");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearBackgroundImage() {
+    document.getElementById("bgImageInput").value = "";
+    const fileInp = document.getElementById("bgImageFileInput");
+    if (fileInp) fileInp.value = "";
+    livePreviewAppearance();
+    showToast("تمت إزالة الصورة الخلفية");
+  }
+
+  function resetAppearanceToDefault() {
+    siteAppearance = getDefaultAppearance();
+    saveAppearanceToStorage();
+    openAppearanceModal();
+    showToast("تمت إعادة ضبط إعدادات المظهر والصورة الخلفية");
   }
 
   function saveAppearanceForm(e) {
     e.preventDefault();
-    const color = document.getElementById("themeColorPicker").value;
-    siteAppearance.darkMode = tempDarkMode;
-    siteAppearance.accentColor = color;
+    siteAppearance = collectAppearanceFromForm();
     saveAppearanceToStorage();
     applySiteAppearance(siteAppearance);
-    closeAppearanceModal();
-    showToast("تم حفظ إعدادات المظهر");
+    document.getElementById("appearanceModal").classList.remove("open");
+    showToast("تم حفظ إعدادات المظهر والصورة الخلفية");
     pushDataToCloud(false);
   }
 
@@ -3286,10 +4089,17 @@
   document.getElementById("menuSearchInput").addEventListener("input", renderMenuCards);
   document.getElementById("troubleshootSearchInput").addEventListener("input", renderTroubleCards);
   document.getElementById("customSectionSearchInput").addEventListener("input", renderCustomSectionCards);
+  document.getElementById("nearestPlaceInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      searchNearestPlace();
+    }
+  });
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      if (activeMainSection === "delivery") clearSearch();
+      if (activeMainSection === "nearest") clearNearestSearch();
+      else if (activeMainSection === "delivery") clearSearch();
       else if (activeMainSection === "menu") clearMenuSearch();
       else if (activeMainSection === "troubleshoot") clearTroubleshootSearch();
       else clearCustomSectionSearch();
@@ -3318,11 +4128,12 @@
     renderMenuCards();
     renderTroubleChips();
     renderTroubleCards();
+    switchMainSection(activeMainSection);
     setTimeout(dismissOpeningPresentation, 1200);
     setSyncIndicator(true, "جاهز");
     pullDataFromCloud(false);
   });
-</script></script>
+</script>
 
 <script>
   function toggleMapSize() {
