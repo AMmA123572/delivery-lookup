@@ -3386,7 +3386,11 @@
   let nearestRouteLine = null;
 
   function initNearestBranchMap() {
-    if (nearestMapInstance || !window.L) return;
+    if (nearestMapInstance) return;
+    if (!window.L) {
+      setTimeout(initNearestBranchMap, 250);
+      return;
+    }
     nearestMapInstance = L.map("nearestMap").setView([31.975, 35.875], 12);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap contributors"
