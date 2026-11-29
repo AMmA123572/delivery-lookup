@@ -1580,7 +1580,7 @@
       }
     }
   
-    /* Inline Landmark Search inside Delivery Map Card */
+    /* Inline Landmark Search & Interactive Route inside Delivery Map Card */
     .inline-map-search-bar {
       display: flex;
       gap: 8px;
@@ -1623,10 +1623,26 @@
       box-shadow: var(--shadow-sm);
     }
 
+    .inline-route-map-canvas {
+      display: none;
+      width: 100%;
+      height: 360px;
+      margin-top: 10px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      z-index: 1;
+    }
+
+    @media (max-width: 760px) {
+      .inline-route-map-canvas {
+        height: 290px;
+      }
+    }
+
     .inline-map-result-card {
       display: none;
       margin-top: 12px;
-      padding: 13px 15px;
+      padding: 14px 16px;
       border-radius: 12px;
       border-right: 4px solid var(--green);
       background: var(--inner-box-bg);
@@ -1661,22 +1677,54 @@
       line-height: 1.65;
     }
 
-    .inline-map-branches-list {
-      margin-top: 10px;
-      padding-top: 8px;
-      border-top: 1px dashed rgba(148, 163, 184, 0.32);
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: var(--text-muted);
+    .inline-map-branches-grid {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.35);
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 5px 12px;
+      gap: 8px;
     }
 
-    @media (max-width: 640px) {
-      .inline-map-branches-list {
+    @media (max-width: 680px) {
+      .inline-map-branches-grid {
         grid-template-columns: 1fr;
       }
+    }
+
+    .branch-route-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(var(--surface-rgb), 0.72);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .branch-route-item.best-branch {
+      border-color: var(--green);
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25);
+    }
+
+    .branch-gmaps-link {
+      background: var(--accent-color);
+      color: var(--accent-text);
+      text-decoration: none;
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .branch-gmaps-link:hover {
+      opacity: 0.9;
     }
 
   </style>
@@ -1851,16 +1899,23 @@
           title="خريطة مناطق التوصيل والأفرع"
         ></iframe>
       </div>
+      <div id="inlineRouteMapCanvas" class="inline-route-map-canvas"></div>
       <div class="inline-map-result-card" id="inlineMapResultCard">
         <div class="inline-map-result-head">
           <div class="inline-map-nearest-name" id="inlineNearestBranchTitle"></div>
-          <a id="inlineDirectionsLink" href="#" target="_blank" rel="noopener noreferrer" class="map-action-btn">
-            <span>🧭</span>
-            <span>فتح المسار في Google Maps</span>
-          </a>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="map-action-btn secondary" id="toggleRouteMapViewBtn" onclick="toggleRouteMapView()">
+              <span>🗺️</span>
+              <span>إظهار/إخفاء مسار الخريطة</span>
+            </button>
+            <a id="inlineDirectionsLink" href="#" target="_blank" rel="noopener noreferrer" class="map-action-btn">
+              <span>🧭</span>
+              <span>مسار أقرب فرع في Google Maps</span>
+            </a>
+          </div>
         </div>
         <div class="inline-map-meta" id="inlineNearestBranchDetails"></div>
-        <div class="inline-map-branches-list" id="inlineAllBranchesList"></div>
+        <div class="inline-map-branches-grid" id="inlineAllBranchesList"></div>
       </div>
     </div>
 
@@ -4278,6 +4333,34 @@
 </script>
 
 <script>
+  const LANDMARK_ALIASES = {
+    "مكتبة بوك بيري": { lat: 31.97655, lng: 35.84715, label: "مكتبة بوك بيري (Book Berry) - خلدا، عمّان" },
+    "بوك بيري": { lat: 31.97655, lng: 35.84715, label: "مكتبة بوك بيري (Book Berry) - خلدا، عمّان" },
+    "book berry": { lat: 31.97655, lng: 35.84715, label: "مكتبة بوك بيري (Book Berry) - خلدا، عمّان" },
+    "مستشفى الحنان": { lat: 31.9195, lng: 35.9102, label: "مستشفى الحنان - المقابلين، عمّان" },
+    "أبو علندا": { lat: 31.9065, lng: 35.9955, label: "أبو علندا، عمّان" },
+    "ابو علندا": { lat: 31.9065, lng: 35.9955, label: "أبو علندا، عمّان" }
+  };
+
+  let inlineRouteMap = null;
+  let inlineRouteLayer = null;
+  let inlinePointMarker = null;
+  let inlineBranchMarker = null;
+  let lastEvaluatedRouteState = null;
+
+  function normalizeSearchTerm(str) {
+    return (str || "")
+      .toString()
+      .trim()
+      .toLowerCase()
+      .replace(/[أإآ]/g, "ا")
+      .replace(/ة/g, "ه")
+      .replace(/ى/g, "ي")
+      .replace(/[^\u0600-\u06FFa-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
   function haversineDistanceKm(lat1, lon1, lat2, lon2) {
     const R = 6371;
     const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -4289,29 +4372,119 @@
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
-  function centerEmbeddedDeliveryMap(lat, lng, zoom = 15) {
-    const iframe = document.getElementById("deliveryMapIframe");
-    if (!iframe) return;
-    const mid = "1zMtTOf6Ch3a8cfPOKCj-4hVqA5bFua0";
-    iframe.src = `https://www.google.com/maps/d/embed?mid=${mid}&femb=1&ll=${lat}%2C${lng}&z=${zoom}`;
+  function buildGoogleMapsBranchUrl(branchLat, branchLng, destLat, destLng, destLabel) {
+    const origin = `${branchLat},${branchLng}`;
+    const destination = destLabel
+      ? encodeURIComponent(`${destLabel} (${destLat},${destLng})`)
+      : `${destLat},${destLng}`;
+    return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=driving`;
+  }
+
+  function ensureInlineRouteMap() {
+    const mapCanvas = document.getElementById("inlineRouteMapCanvas");
+    if (!mapCanvas || typeof L === "undefined") return null;
+    mapCanvas.style.display = "block";
+    if (!inlineRouteMap) {
+      inlineRouteMap = L.map("inlineRouteMapCanvas").setView([31.96, 35.87], 12);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(inlineRouteMap);
+    }
+    setTimeout(() => {
+      if (inlineRouteMap) inlineRouteMap.invalidateSize();
+    }, 80);
+    return inlineRouteMap;
+  }
+
+  function drawRouteOnInlineMap(destLat, destLng, destLabel, branchObj, geometryGeoJson) {
+    const map = ensureInlineRouteMap();
+    if (!map) return;
+
+    if (inlinePointMarker) map.removeLayer(inlinePointMarker);
+    if (inlineBranchMarker) map.removeLayer(inlineBranchMarker);
+    if (inlineRouteLayer) map.removeLayer(inlineRouteLayer);
+
+    inlinePointMarker = L.marker([destLat, destLng])
+      .addTo(map)
+      .bindPopup(`<strong>الوجهة:</strong> ${escapeHtml(destLabel)}`)
+      .openPopup();
+
+    inlineBranchMarker = L.marker([branchObj.lat, branchObj.lng])
+      .addTo(map)
+      .bindPopup(`<strong>الفرع:</strong> ${escapeHtml(branchObj.name)}`);
+
+    const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent-color").trim() || "#059669";
+
+    if (geometryGeoJson && Array.isArray(geometryGeoJson.coordinates) && geometryGeoJson.coordinates.length > 1) {
+      const latLngs = geometryGeoJson.coordinates.map(c => [c[1], c[0]]);
+      inlineRouteLayer = L.polyline(latLngs, { color: accent, weight: 5, opacity: 0.9 }).addTo(map);
+      map.fitBounds(inlineRouteLayer.getBounds(), { padding: [32, 32] });
+    } else {
+      inlineRouteLayer = L.polyline([[branchObj.lat, branchObj.lng], [destLat, destLng]], {
+        color: accent,
+        weight: 4,
+        dashArray: "6, 8"
+      }).addTo(map);
+      map.fitBounds(L.latLngBounds([[branchObj.lat, branchObj.lng], [destLat, destLng]]), { padding: [36, 36] });
+    }
+  }
+
+  function toggleRouteMapView() {
+    const mapCanvas = document.getElementById("inlineRouteMapCanvas");
+    if (!mapCanvas) return;
+    const isHidden = mapCanvas.style.display === "none" || !mapCanvas.style.display;
+    mapCanvas.style.display = isHidden ? "block" : "none";
+    if (isHidden && inlineRouteMap) {
+      setTimeout(() => inlineRouteMap.invalidateSize(), 80);
+    }
   }
 
   function clearInlineLandmarkSearch() {
     const inp = document.getElementById("inlineLandmarkInput");
     const sugg = document.getElementById("inlineLandmarkSuggestions");
     const card = document.getElementById("inlineMapResultCard");
+    const mapCanvas = document.getElementById("inlineRouteMapCanvas");
     if (inp) { inp.value = ""; inp.focus(); }
     if (sugg) { sugg.innerHTML = ""; sugg.style.display = "none"; }
     if (card) card.style.display = "none";
-    centerEmbeddedDeliveryMap(31.90788270942483, 35.935979505834965, 14);
+    if (mapCanvas) mapCanvas.style.display = "none";
+    lastEvaluatedRouteState = null;
   }
 
-  async function fetchLandmarkCandidates(queryText) {
-    const q = encodeURIComponent(`${queryText}, عمّان، الأردن`);
-    const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=jo&limit=5&accept-language=ar&q=${q}`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error("Nominatim request failed");
-    return await res.json();
+  async function fetchLandmarkCandidatesMulti(queryText) {
+    const normQ = normalizeSearchTerm(queryText);
+
+    for (const key of Object.keys(LANDMARK_ALIASES)) {
+      const normKey = normalizeSearchTerm(key);
+      if (normKey === normQ || normKey.includes(normQ) || normQ.includes(normKey)) {
+        const entry = LANDMARK_ALIASES[key];
+        return [{
+          lat: entry.lat,
+          lon: entry.lng,
+          display_name: entry.label
+        }];
+      }
+    }
+
+    const variants = [
+      `${queryText}, عمّان، الأردن`,
+      `${queryText}, Jordan`,
+      queryText
+    ];
+
+    for (const variant of variants) {
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=jo&limit=6&accept-language=ar&q=${encodeURIComponent(variant)}`;
+        const res = await fetch(url);
+        if (!res.ok) continue;
+        const arr = await res.json();
+        if (Array.isArray(arr) && arr.length > 0) {
+          return arr;
+        }
+      } catch (e) {}
+    }
+
+    return [];
   }
 
   async function searchInlineLandmark() {
@@ -4325,11 +4498,11 @@
       return;
     }
 
-    showToast("جاري البحث عن المعلم وحساب أقرب فرع...");
+    showToast("جاري البحث عن المعلم وحساب المسارات لجميع الفروع...");
     try {
-      const results = await fetchLandmarkCandidates(rawQuery);
+      const results = await fetchLandmarkCandidatesMulti(rawQuery);
       if (!Array.isArray(results) || results.length === 0) {
-        showToast("لم يتم العثور على نتائج مطابقة، جرّب اسماً آخر");
+        showToast("لم يتم العثور على نتائج مطابقة، جرّب اسماً آخر أو انقر على الخريطة");
         return;
       }
 
@@ -4366,28 +4539,48 @@
     );
   }
 
+  async function previewBranchRouteOnInlineMap(branchIdx) {
+    if (!lastEvaluatedRouteState) return;
+    const targetBranch = lastEvaluatedRouteState.branches[branchIdx];
+    if (!targetBranch) return;
+
+    drawRouteOnInlineMap(
+      lastEvaluatedRouteState.lat,
+      lastEvaluatedRouteState.lng,
+      lastEvaluatedRouteState.label,
+      targetBranch,
+      targetBranch.geometry
+    );
+    showToast(`تم عرض المسار من ${targetBranch.name}`);
+  }
+
   async function evaluateInlinePoint(lat, lng, label) {
-    centerEmbeddedDeliveryMap(lat, lng, 15);
     const branchScores = [];
 
     for (const b of MOUSALI_BRANCHES) {
       let distKm = haversineDistanceKm(lat, lng, b.lat, b.lng) * 1.28;
       let durMin = Math.max(2, Math.round((distKm / 34) * 60));
+      let geometry = null;
+
       try {
-        const routeUrl = `https://router.project-osrm.org/route/v1/driving/${lng},${lat};${b.lng},${b.lat}?overview=false`;
+        const routeUrl = `https://router.project-osrm.org/route/v1/driving/${b.lng},${b.lat};${lng},${lat}?overview=full&geometries=geojson`;
         const rRes = await fetch(routeUrl);
         const rJson = await rRes.json();
         if (rJson.routes && rJson.routes.length > 0) {
           distKm = rJson.routes[0].distance / 1000;
           durMin = Math.max(1, Math.round(rJson.routes[0].duration / 60));
+          geometry = rJson.routes[0].geometry || null;
         }
       } catch (e) {}
+
       branchScores.push({
         name: b.name,
         lat: b.lat,
         lng: b.lng,
         distKm,
-        durMin
+        durMin,
+        geometry,
+        gmapsUrl: buildGoogleMapsBranchUrl(b.lat, b.lng, lat, lng, label)
       });
     }
 
@@ -4396,22 +4589,41 @@
     const card = document.getElementById("inlineMapResultCard");
     if (!best || !card) return;
 
+    lastEvaluatedRouteState = {
+      lat,
+      lng,
+      label,
+      branches: branchScores
+    };
+
     document.getElementById("inlineNearestBranchTitle").textContent = `✅ أقرب فرع للنقطة: ${best.name}`;
     document.getElementById("inlineNearestBranchDetails").innerHTML = `
-      <strong>المعلم / النقطة:</strong> ${escapeHtml(label)}<br>
+      <strong>المعلم / الوجهة:</strong> ${escapeHtml(label)}<br>
       <strong>المسافة بالسيارة:</strong> ${best.distKm.toFixed(2)} كم &nbsp;|&nbsp; <strong>الوقت التقريبي:</strong> ${best.durMin} دقيقة
     `;
 
-    const dirLink = document.getElementById("inlineDirectionsLink");
-    if (dirLink) {
-      dirLink.href = `https://www.google.com/maps/dir/?api=1&origin=${lat},${lng}&destination=${best.lat},${best.lng}&travelmode=driving`;
+    const mainDirLink = document.getElementById("inlineDirectionsLink");
+    if (mainDirLink) {
+      mainDirLink.href = best.gmapsUrl;
     }
 
-    document.getElementById("inlineAllBranchesList").innerHTML = branchScores.map((item, idx) =>
-      `<div>${idx + 1}. ${escapeHtml(item.name)} — <strong>${item.distKm.toFixed(2)} كم</strong> (${item.durMin} د)</div>`
-    ).join("");
+    document.getElementById("inlineAllBranchesList").innerHTML = branchScores.map((item, idx) => {
+      const isBest = idx === 0;
+      return `
+        <div class="branch-route-item ${isBest ? "best-branch" : ""}">
+          <div style="cursor:pointer; flex:1;" onclick="previewBranchRouteOnInlineMap(${idx})" title="انقر لعرض المسار على الخريطة">
+            <div>${idx + 1}. ${escapeHtml(item.name)} ${isBest ? "⭐" : ""}</div>
+            <div style="color:var(--text-muted); font-size:0.75rem;">${item.distKm.toFixed(2)} كم — ${item.durMin} د</div>
+          </div>
+          <a href="${item.gmapsUrl}" target="_blank" rel="noopener noreferrer" class="branch-gmaps-link">
+            🧭 فتح المسار في Google Maps
+          </a>
+        </div>
+      `;
+    }).join("");
 
     card.style.display = "block";
+    drawRouteOnInlineMap(lat, lng, label, best, best.geometry);
     showToast(`أقرب فرع: ${best.name}`);
   }
 
