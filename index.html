@@ -1579,6 +1579,106 @@
         height: 330px;
       }
     }
+  
+    /* Inline Landmark Search inside Delivery Map Card */
+    .inline-map-search-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: var(--inner-box-bg);
+      border: 1px solid var(--inner-box-border);
+      position: relative;
+    }
+
+    .inline-map-search-input {
+      flex: 1;
+      min-width: 190px;
+      padding: 8px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-main);
+      background: rgba(var(--surface-rgb), 0.92);
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .inline-map-search-input:focus {
+      border-color: var(--accent-color);
+      box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+    }
+
+    .inline-map-suggestions {
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: none;
+      background: var(--inner-box-bg);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .inline-map-result-card {
+      display: none;
+      margin-top: 12px;
+      padding: 13px 15px;
+      border-radius: 12px;
+      border-right: 4px solid var(--green);
+      background: var(--inner-box-bg);
+      border-top: 1px solid var(--inner-box-border);
+      border-bottom: 1px solid var(--inner-box-border);
+      border-left: 1px solid var(--inner-box-border);
+    }
+
+    .inline-map-result-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .inline-map-nearest-name {
+      font-size: 1.02rem;
+      font-weight: 900;
+      color: #059669;
+    }
+
+    body[data-mode="dark"] .inline-map-nearest-name {
+      color: #34d399;
+    }
+
+    .inline-map-meta {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.65;
+    }
+
+    .inline-map-branches-list {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.32);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px 12px;
+    }
+
+    @media (max-width: 640px) {
+      .inline-map-branches-list {
+        grid-template-columns: 1fr;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -1722,6 +1822,25 @@
           </a>
         </div>
       </div>
+      <div class="inline-map-search-bar" id="inlineMapSearchBar">
+        <span style="font-size:1rem;">🔎</span>
+        <input
+          type="text"
+          id="inlineLandmarkInput"
+          class="inline-map-search-input"
+          placeholder="ابحث عن أي معلم أو شارع لمعرفة أقرب فرع... (مثال: مستشفى الحنان، أبو علندا، المقابلين)"
+          autocomplete="off"
+        />
+        <button type="button" class="map-action-btn" onclick="searchInlineLandmark()">
+          <span>أقرب فرع</span>
+        </button>
+        <button type="button" class="map-action-btn secondary" onclick="useInlineMyLocation()">
+          <span>🎯</span>
+          <span>موقعي</span>
+        </button>
+        <button type="button" class="esc-btn" onclick="clearInlineLandmarkSearch()">مسح</button>
+      </div>
+      <div class="inline-map-suggestions" id="inlineLandmarkSuggestions"></div>
       <div class="map-frame-wrap" id="mapFrameWrap">
         <iframe
           id="deliveryMapIframe"
@@ -1731,6 +1850,17 @@
           referrerpolicy="no-referrer-when-downgrade"
           title="خريطة مناطق التوصيل والأفرع"
         ></iframe>
+      </div>
+      <div class="inline-map-result-card" id="inlineMapResultCard">
+        <div class="inline-map-result-head">
+          <div class="inline-map-nearest-name" id="inlineNearestBranchTitle"></div>
+          <a id="inlineDirectionsLink" href="#" target="_blank" rel="noopener noreferrer" class="map-action-btn">
+            <span>🧭</span>
+            <span>فتح المسار في Google Maps</span>
+          </a>
+        </div>
+        <div class="inline-map-meta" id="inlineNearestBranchDetails"></div>
+        <div class="inline-map-branches-list" id="inlineAllBranchesList"></div>
       </div>
     </div>
 
@@ -4146,5 +4276,157 @@
       : '<span>⛶</span><span>تكبير الخريطة</span>';
   }
 </script>
+
+<script>
+  function haversineDistanceKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function centerEmbeddedDeliveryMap(lat, lng, zoom = 15) {
+    const iframe = document.getElementById("deliveryMapIframe");
+    if (!iframe) return;
+    const mid = "1zMtTOf6Ch3a8cfPOKCj-4hVqA5bFua0";
+    iframe.src = `https://www.google.com/maps/d/embed?mid=${mid}&femb=1&ll=${lat}%2C${lng}&z=${zoom}`;
+  }
+
+  function clearInlineLandmarkSearch() {
+    const inp = document.getElementById("inlineLandmarkInput");
+    const sugg = document.getElementById("inlineLandmarkSuggestions");
+    const card = document.getElementById("inlineMapResultCard");
+    if (inp) { inp.value = ""; inp.focus(); }
+    if (sugg) { sugg.innerHTML = ""; sugg.style.display = "none"; }
+    if (card) card.style.display = "none";
+    centerEmbeddedDeliveryMap(31.90788270942483, 35.935979505834965, 14);
+  }
+
+  async function fetchLandmarkCandidates(queryText) {
+    const q = encodeURIComponent(`${queryText}, عمّان، الأردن`);
+    const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=jo&limit=5&accept-language=ar&q=${q}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("Nominatim request failed");
+    return await res.json();
+  }
+
+  async function searchInlineLandmark() {
+    const inp = document.getElementById("inlineLandmarkInput");
+    const sugg = document.getElementById("inlineLandmarkSuggestions");
+    const rawQuery = (inp ? inp.value : "").trim();
+    if (sugg) { sugg.innerHTML = ""; sugg.style.display = "none"; }
+
+    if (!rawQuery) {
+      showToast("اكتب اسم معلم أو شارع أولاً");
+      return;
+    }
+
+    showToast("جاري البحث عن المعلم وحساب أقرب فرع...");
+    try {
+      const results = await fetchLandmarkCandidates(rawQuery);
+      if (!Array.isArray(results) || results.length === 0) {
+        showToast("لم يتم العثور على نتائج مطابقة، جرّب اسماً آخر");
+        return;
+      }
+
+      if (results.length === 1) {
+        await evaluateInlinePoint(parseFloat(results[0].lat), parseFloat(results[0].lon), results[0].display_name);
+      } else if (sugg) {
+        sugg.style.display = "block";
+        results.forEach(item => {
+          const el = document.createElement("div");
+          el.className = "nearest-suggestion-item";
+          el.textContent = item.display_name;
+          el.onclick = async () => {
+            sugg.style.display = "none";
+            if (inp) inp.value = item.display_name;
+            await evaluateInlinePoint(parseFloat(item.lat), parseFloat(item.lon), item.display_name);
+          };
+          sugg.appendChild(el);
+        });
+      }
+    } catch (err) {
+      showToast("تعذر الاتصال بخدمة البحث حالياً");
+    }
+  }
+
+  function useInlineMyLocation() {
+    if (!navigator.geolocation) {
+      showToast("المتصفح لا يدعم تحديد الموقع");
+      return;
+    }
+    showToast("جاري تحديد موقعك...");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => evaluateInlinePoint(pos.coords.latitude, pos.coords.longitude, "موقعي الحالي"),
+      () => showToast("تعذر الوصول للموقع الحالي")
+    );
+  }
+
+  async function evaluateInlinePoint(lat, lng, label) {
+    centerEmbeddedDeliveryMap(lat, lng, 15);
+    const branchScores = [];
+
+    for (const b of MOUSALI_BRANCHES) {
+      let distKm = haversineDistanceKm(lat, lng, b.lat, b.lng) * 1.28;
+      let durMin = Math.max(2, Math.round((distKm / 34) * 60));
+      try {
+        const routeUrl = `https://router.project-osrm.org/route/v1/driving/${lng},${lat};${b.lng},${b.lat}?overview=false`;
+        const rRes = await fetch(routeUrl);
+        const rJson = await rRes.json();
+        if (rJson.routes && rJson.routes.length > 0) {
+          distKm = rJson.routes[0].distance / 1000;
+          durMin = Math.max(1, Math.round(rJson.routes[0].duration / 60));
+        }
+      } catch (e) {}
+      branchScores.push({
+        name: b.name,
+        lat: b.lat,
+        lng: b.lng,
+        distKm,
+        durMin
+      });
+    }
+
+    branchScores.sort((a, b) => a.distKm - b.distKm);
+    const best = branchScores[0];
+    const card = document.getElementById("inlineMapResultCard");
+    if (!best || !card) return;
+
+    document.getElementById("inlineNearestBranchTitle").textContent = `✅ أقرب فرع للنقطة: ${best.name}`;
+    document.getElementById("inlineNearestBranchDetails").innerHTML = `
+      <strong>المعلم / النقطة:</strong> ${escapeHtml(label)}<br>
+      <strong>المسافة بالسيارة:</strong> ${best.distKm.toFixed(2)} كم &nbsp;|&nbsp; <strong>الوقت التقريبي:</strong> ${best.durMin} دقيقة
+    `;
+
+    const dirLink = document.getElementById("inlineDirectionsLink");
+    if (dirLink) {
+      dirLink.href = `https://www.google.com/maps/dir/?api=1&origin=${lat},${lng}&destination=${best.lat},${best.lng}&travelmode=driving`;
+    }
+
+    document.getElementById("inlineAllBranchesList").innerHTML = branchScores.map((item, idx) =>
+      `<div>${idx + 1}. ${escapeHtml(item.name)} — <strong>${item.distKm.toFixed(2)} كم</strong> (${item.durMin} د)</div>`
+    ).join("");
+
+    card.style.display = "block";
+    showToast(`أقرب فرع: ${best.name}`);
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const inlineInput = document.getElementById("inlineLandmarkInput");
+    if (inlineInput) {
+      inlineInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          searchInlineLandmark();
+        }
+      });
+    }
+  });
+</script>
+
 </body>
 </html>
