@@ -3594,7 +3594,6 @@
             else updated.unshift(newSec);
           }
           return updated;
-          return parsed;
         }
       }
     } catch (e) {}
@@ -3662,7 +3661,7 @@
       const isActive = sec.id === activeMainSection;
       const count = getSectionItemCount(sec.id);
       return `
-        <button type="button" class="main-tab-btn ${isActive ? "active" : ""}" onclick="switchMainSection('${sec.id}')">
+        <button type="button" class="main-tab-btn ${isActive ? "active" : ""}" onclick="switchMainSection(decodeURIComponent('${encodeURIComponent(sec.id)}'))">
           <span>${escapeHtml(sec.icon || "📌")}</span>
           <span>${escapeHtml(sec.name)}</span>
           <span class="tab-pill-count">${count}</span>
@@ -3802,7 +3801,14 @@
     troubleEl.classList.add("hidden");
     customEl.classList.add("hidden");
 
-    if (sectionId === "smart_landmarks" && smartEl) {
+    if (sectionId === "landmarkScope" && scopeEl) {
+      scopeEl.classList.remove("hidden");
+      initScopeLandmarkSection();
+      setTimeout(() => {
+        if (scopeState.leafletMap) scopeState.leafletMap.invalidateSize();
+      }, 80);
+      triggerSectionAnimation(scopeEl);
+    } else if (sectionId === "smart_landmarks" && smartEl) {
       smartEl.classList.remove("hidden");
       initSmartLandmarksSection();
       setTimeout(() => {
@@ -4254,7 +4260,7 @@
     let html = `<button type="button" class="chip ${selectedBranch === "الكل" ? "active" : ""}" onclick="selectBranch('الكل')"><span>الكل</span><span class="chip-count">(${activeData.length})</span></button>`;
     allBranches.forEach(b => {
       const isActive = selectedBranch === b;
-      html += `<button type="button" class="chip ${isActive ? "active" : ""}" onclick="selectBranch('${b.replace(/'/g, "\\'")}')"><span class="chip-dot" style="background:${getBranchColor(b)}"></span><span>${b}</span><span class="chip-count">(${counts[b]})</span></button>`;
+      html += `<button type="button" class="chip ${isActive ? "active" : ""}" onclick="selectBranch(decodeURIComponent('${encodeURIComponent(b)}'))"><span class="chip-dot" style="background:${getBranchColor(b)}"></span><span>${b}</span><span class="chip-count">(${counts[b]})</span></button>`;
     });
     bar.innerHTML = html;
   }
@@ -4273,6 +4279,34 @@
   }
 
   function copyCardDetails(btn, text) {
+    const finalText = String(text || "");
+    const doCopy = () => {
+      const orig = btn.innerHTML;
+      btn.classList.add("copied");
+      btn.innerHTML = "✓ تم النسخ";
+      setTimeout(() => { btn.classList.remove("copied"); btn.innerHTML = orig; }, 1500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(finalText).then(doCopy).catch(() => {
+        const ta = document.createElement("textarea");
+        ta.value = finalText;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        doCopy();
+      });
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = finalText;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      doCopy();
+    }
+  }
+  function legacyCopyCardDetails(btn, text) {
     navigator.clipboard.writeText(text).then(() => {
       const orig = btn.innerHTML;
       btn.classList.add("copied");
@@ -4336,7 +4370,7 @@
           </div>
           <div class="card-bottom">
             <div class="card-actions-left">
-              <button type="button" class="copy-btn" onclick="copyCardDetails(this, '${copyText.replace(/'/g, "\\'")}')"><span>📋</span><span>نسخ التفاصيل</span></button>
+              <button type="button" class="copy-btn" onclick="copyCardDetails(this, decodeURIComponent('${encodeURIComponent(copyText)}'))"><span>📋</span><span>نسخ التفاصيل</span></button>
               <button type="button" class="card-edit-btn" onclick="openEditAreaByIndex(${dataIdx})">✏️ تعديل</button>
               <button type="button" class="card-del-btn" onclick="deleteAreaByIndex(${dataIdx})">🗑️ حذف</button>
             </div>
@@ -4361,7 +4395,7 @@
     const bar = document.getElementById("menuFiltersBar");
     let html = `<button type="button" class="chip ${selectedMenuCategory === "الكل" ? "active" : ""}" onclick="selectMenuCategory('الكل')"><span>كل الأصناف</span><span class="chip-count">(${menuItems.length})</span></button>`;
     Object.keys(counts).forEach(cat => {
-      html += `<button type="button" class="chip ${selectedMenuCategory === cat ? "active" : ""}" onclick="selectMenuCategory('${cat.replace(/'/g, "\\'")}')"><span class="chip-dot" style="background:${getCategoryColor(cat)}"></span><span>${escapeHtml(cat)}</span><span class="chip-count">(${counts[cat]})</span></button>`;
+      html += `<button type="button" class="chip ${selectedMenuCategory === cat ? "active" : ""}" onclick="selectMenuCategory(decodeURIComponent('${encodeURIComponent(cat)}'))"><span class="chip-dot" style="background:${getCategoryColor(cat)}"></span><span>${escapeHtml(cat)}</span><span class="chip-count">(${counts[cat]})</span></button>`;
     });
     bar.innerHTML = html;
   }
@@ -4402,7 +4436,7 @@
           </div>
           <div class="card-bottom">
             <div class="card-actions-left">
-              <button type="button" class="copy-btn" onclick="copyCardDetails(this, '${copyText.replace(/'/g, "\\'")}')"><span>📋</span><span>نسخ الصنف والمكونات</span></button>
+              <button type="button" class="copy-btn" onclick="copyCardDetails(this, decodeURIComponent('${encodeURIComponent(copyText)}'))"><span>📋</span><span>نسخ الصنف والمكونات</span></button>
               <button type="button" class="card-edit-btn" onclick="openEditMenuByIndex(${idx})">✏️ تعديل</button>
               <button type="button" class="card-del-btn" onclick="deleteMenuByIndex(${idx})">🗑️ حذف</button>
             </div>
@@ -4418,7 +4452,7 @@
     const bar = document.getElementById("troubleFiltersBar");
     let html = `<button type="button" class="chip ${selectedTroubleCategory === "الكل" ? "active" : ""}" onclick="selectTroubleCategory('الكل')"><span>كل المشاكل</span><span class="chip-count">(${troubleItems.length})</span></button>`;
     Object.keys(counts).forEach(cat => {
-      html += `<button type="button" class="chip ${selectedTroubleCategory === cat ? "active" : ""}" onclick="selectTroubleCategory('${cat.replace(/'/g, "\\'")}')"><span class="chip-dot" style="background:${getCategoryColor(cat)}"></span><span>${escapeHtml(cat)}</span><span class="chip-count">(${counts[cat]})</span></button>`;
+      html += `<button type="button" class="chip ${selectedTroubleCategory === cat ? "active" : ""}" onclick="selectTroubleCategory(decodeURIComponent('${encodeURIComponent(cat)}'))"><span class="chip-dot" style="background:${getCategoryColor(cat)}"></span><span>${escapeHtml(cat)}</span><span class="chip-count">(${counts[cat]})</span></button>`;
     });
     bar.innerHTML = html;
   }
@@ -4470,7 +4504,7 @@
           </div>
           <div class="card-bottom">
             <div class="card-actions-left">
-              <button type="button" class="copy-btn" onclick="copyCardDetails(this, '${copyText.replace(/'/g, "\\'")}')"><span>📋</span><span>نسخ المشكلة والحل</span></button>
+              <button type="button" class="copy-btn" onclick="copyCardDetails(this, decodeURIComponent('${encodeURIComponent(copyText)}'))"><span>📋</span><span>نسخ المشكلة والحل</span></button>
               <button type="button" class="card-edit-btn" onclick="openEditTroubleByIndex(${idx})">✏️ تعديل</button>
               <button type="button" class="card-del-btn" onclick="deleteTroubleByIndex(${idx})">🗑️ حذف</button>
             </div>
@@ -4605,7 +4639,7 @@
           </div>
           <div class="card-bottom">
             <div class="card-actions-left">
-              <button type="button" class="copy-btn" onclick="copyCardDetails(this, '${copyText.replace(/'/g, "\\'")}')"><span>📋</span><span>نسخ المحتوى</span></button>
+              <button type="button" class="copy-btn" onclick="copyCardDetails(this, decodeURIComponent('${encodeURIComponent(copyText)}'))"><span>📋</span><span>نسخ المحتوى</span></button>
               <button type="button" class="card-edit-btn" onclick="openEditCustomCardByIndex(${idx})">✏️ تعديل</button>
               <button type="button" class="card-del-btn" onclick="deleteCustomCardByIndex(${idx})">🗑️ حذف</button>
             </div>
@@ -5696,7 +5730,7 @@
             : "نطاق 8 كم";
 
         return `
-          <div class="smart-branch-row ${isNearest ? "nearest" : ""}" onclick="focusSmartBranch(${b.lat}, ${b.lng}, '${escapeHtml(b.name).replace(/'/g, "\'")}')">
+          <div class="smart-branch-row ${isNearest ? "nearest" : ""}" onclick="focusSmartBranch(${b.lat}, ${b.lng}, decodeURIComponent('${encodeURIComponent(escapeHtml(b.name))}'))">
             <div>
               <div style="font-weight: 800; font-size: 0.9rem; color: var(--text-main);">${isNearest ? "⭐ " : "🏪 "}${escapeHtml(b.name)}</div>
               <div style="font-size: 0.76rem; font-weight: 700; color: var(--text-muted);">${b.lat.toFixed(4)}, ${b.lng.toFixed(4)}</div>
@@ -6089,7 +6123,7 @@
 
 <script>
 
-    const SCOPE_SCOPE_DELIVERY_RADIUS_KM = 8.0;
+    const SCOPE_DELIVERY_RADIUS_KM = 8.0;
 
     const SCOPE_BRANCHES = [
       {
@@ -6146,7 +6180,7 @@
 
     const scopeState = {
       selectedPlace: null,
-      branches: BRANCHES,
+      branches: SCOPE_BRANCHES,
       leafletMap: null,
       branchMarkers: [],
       radiusCircles: [],
