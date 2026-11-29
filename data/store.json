@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-29T15:25:59.334Z",
+  "updatedAt": "2026-11-29T15:26:42.599Z",
   "areas": [
     {
       "area": "الجاردنز",
@@ -1388,15 +1388,15 @@
   ],
   "sections": [
     {
-      "id": "nearest",
-      "name": "أقرب فرع",
-      "icon": "📍",
-      "type": "builtin"
-    },
-    {
       "id": "delivery",
       "name": "التوصيل والأفرع",
       "icon": "🛵",
+      "type": "builtin"
+    },
+    {
+      "id": "nearest",
+      "name": "أقرب فرع",
+      "icon": "📍",
       "type": "builtin"
     },
     {
