@@ -1456,129 +1456,6 @@
       background: rgba(16, 185, 129, 0.12);
     }
 
-    #nearestSearchWrapper {
-      position: relative;
-      overflow: visible !important;
-      z-index: 60;
-    }
-
-    .nearest-input-wrap {
-      position: relative;
-      flex: 1;
-      min-width: 240px;
-      display: flex;
-      align-items: center;
-    }
-
-    .nearest-input-wrap .search-input {
-      width: 100%;
-      padding-left: 36px;
-    }
-
-    .nearest-typing-spinner {
-      position: absolute;
-      left: 12px;
-      width: 16px;
-      height: 16px;
-      border: 2.5px solid rgba(148, 163, 184, 0.35);
-      border-top-color: var(--primary, #10b981);
-      border-radius: 50%;
-      animation: nearestSpin 0.7s linear infinite;
-      display: none;
-      pointer-events: none;
-    }
-
-    @keyframes nearestSpin {
-      to { transform: rotate(360deg); }
-    }
-
-    .nearest-autocomplete-dropdown {
-      position: absolute;
-      top: calc(100% + 8px);
-      right: 0;
-      left: 0;
-      z-index: 1500;
-      background: var(--surface, #ffffff);
-      border: 1.5px solid var(--border, #e2e8f0);
-      border-radius: 14px;
-      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
-      max-height: 320px;
-      overflow-y: auto;
-      display: none;
-    }
-
-    body[data-mode="dark"] .nearest-autocomplete-dropdown {
-      background: #1e293b;
-      border-color: #334155;
-      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
-    }
-
-    .ac-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 11px 14px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
-      cursor: pointer;
-      transition: background-color 0.14s ease;
-    }
-
-    .ac-item:last-child {
-      border-bottom: none;
-    }
-
-    .ac-item:hover,
-    .ac-item.ac-active {
-      background: rgba(16, 185, 129, 0.14);
-    }
-
-    .ac-item-icon {
-      font-size: 1.05rem;
-      margin-top: 2px;
-      flex-shrink: 0;
-    }
-
-    .ac-item-text {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-      flex: 1;
-    }
-
-    .ac-item-main {
-      font-size: 0.92rem;
-      font-weight: 800;
-      color: var(--text-main);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .ac-item-sub {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .ac-badge-local {
-      font-size: 0.7rem;
-      font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(16, 185, 129, 0.16);
-      color: #059669;
-      flex-shrink: 0;
-      align-self: center;
-    }
-
-    body[data-mode="dark"] .ac-badge-local {
-      color: #34d399;
-    }
-
     .nearest-result-box {
       display: none;
       border-right: 5px solid var(--accent-color);
@@ -1654,19 +1531,15 @@
   </div>
 
   <div id="nearestSection" class="view-section">
-    <div class="search-wrapper" id="nearestSearchWrapper">
+    <div class="search-wrapper">
       <span class="search-icon">📍</span>
-      <div class="nearest-input-wrap">
-        <input
-          type="text"
-          id="nearestPlaceInput"
-          class="search-input"
-          placeholder="ابحث عن شارع، دوار، مول، مستشفى أو منطقة (مثال: دوار الواحة، تلاع العلي)..."
-          autocomplete="off"
-        />
-        <span class="nearest-typing-spinner" id="nearestTypingSpinner"></span>
-        <div id="nearestAutocompleteDropdown" class="nearest-autocomplete-dropdown" role="listbox"></div>
-      </div>
+      <input
+        type="text"
+        id="nearestPlaceInput"
+        class="search-input"
+        placeholder="اكتب اسم الشارع أو المعلم (مثال: تلاع العلي، دوار الواحة، الجامعة الأردنية)..."
+        autocomplete="off"
+      />
       <button type="button" class="btn-m btn-m-primary" onclick="searchNearestPlace()">🔍 بحث</button>
       <button type="button" class="btn-m btn-m-success" onclick="useMyNearestLocation()">📡 موقعي الحالي</button>
       <button type="button" class="admin-toolbar-btn btn-sections-top" onclick="openManageSectionsModal()">🗂️ إدارة السكشنات</button>
@@ -2679,6 +2552,825 @@
     showToast("تمت استعادة المظهر الافتراضي");
   }
 
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+  }
+
+  function setSyncIndicator(ok, text) {
+    const dot = document.getElementById("syncDot");
+    const lbl = document.getElementById("syncStatusText");
+    if (dot) dot.style.background = ok ? "#10b981" : "#f59e0b";
+    if (lbl && text) lbl.textContent = text;
+  }
+
+  function loadSavedData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {}
+    return DEFAULT_DATA.map(d => ({ ...d }));
+  }
+
+  function saveDataToStorage() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(activeData));
+    renderMainTabs();
+  }
+
+  function loadSavedMenu() {
+    try {
+      const raw = localStorage.getItem(MENU_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (e) {}
+    return [];
+  }
+
+  function saveMenuToStorage() {
+    localStorage.setItem(MENU_STORAGE_KEY, JSON.stringify(menuItems));
+    renderMainTabs();
+  }
+
+  function handleSecretTap() {
+    secretTapCount++;
+    clearTimeout(secretTapTimer);
+    secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1800);
+    if (secretTapCount >= 5) {
+      secretTapCount = 0;
+      isAdminUnlocked = !isAdminUnlocked;
+      applyAdminUI();
+      showToast(isAdminUnlocked ? "تم تفعيل وضع الإدارة" : "تم إغلاق وضع الإدارة");
+    }
+  }
+
+  function handleMenuCountTap() {
+    handleSecretTap();
+  }
+
+  function applyAdminUI() {
+    document.body.classList.toggle("admin-mode", isAdminUnlocked);
+    document.querySelectorAll(".admin-toolbar-btn").forEach(btn => {
+      btn.classList.toggle("visible", isAdminUnlocked);
+    });
+  }
+
+  function switchMainSection(secId) {
+    activeMainSection = secId;
+    renderMainTabs();
+
+    const builtinIds = ["nearest", "delivery", "menu", "troubleshoot"];
+    builtinIds.forEach(id => {
+      const el = document.getElementById(id + "Section");
+      if (el) {
+        const show = (id === secId);
+        el.classList.toggle("hidden", !show);
+        if (show) {
+          el.classList.remove("section-animating");
+          void el.offsetWidth;
+          el.classList.add("section-animating");
+        }
+      }
+    });
+
+    const customView = document.getElementById("customSectionView");
+    if (customView) {
+      const isCustom = !builtinIds.includes(secId);
+      customView.classList.toggle("hidden", !isCustom);
+      if (isCustom) {
+        customView.classList.remove("section-animating");
+        void customView.offsetWidth;
+        customView.classList.add("section-animating");
+        const secObj = sectionsConfig.find(s => s.id === secId);
+        if (secObj) {
+          document.getElementById("customSectionSearchIcon").textContent = secObj.icon || "📌";
+          document.getElementById("customSectionSubtitle").textContent = "محتويات وكاردات قسم: " + secObj.name;
+        }
+        renderCustomSectionCards();
+      }
+    }
+
+    if (secId === "nearest") {
+      initNearestBranchMap();
+      setTimeout(() => {
+        if (nearestMapInstance) nearestMapInstance.invalidateSize();
+      }, 150);
+    }
+  }
+
+  function copyCardText(text, btn) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+    if (btn) {
+      btn.classList.add("copied");
+      const orig = btn.innerHTML;
+      btn.innerHTML = "<span>✓</span><span>تم النسخ</span>";
+      setTimeout(() => {
+        btn.classList.remove("copied");
+        btn.innerHTML = orig;
+      }, 1400);
+    }
+    showToast("تم النسخ إلى الحافظة");
+  }
+
+  function renderChips() {
+    const bar = document.getElementById("filtersBar");
+    if (!bar) return;
+    const branches = ["الكل", ...Object.keys(BRANCH_COLORS)];
+    bar.innerHTML = branches.map(b => {
+      const count = b === "الكل" ? activeData.length : activeData.filter(d => d.branch === b).length;
+      const dot = b === "الكل" ? "" : `<span class="chip-dot" style="background:${BRANCH_COLORS[b] || '#64748b'}"></span>`;
+      return `<button type="button" class="chip ${selectedBranch === b ? 'active' : ''}" onclick="selectBranchFilter('${escapeHtml(b)}')">${dot}<span>${escapeHtml(b)}</span><span class="chip-count">${count}</span></button>`;
+    }).join("");
+  }
+
+  function selectBranchFilter(b) {
+    selectedBranch = b;
+    renderChips();
+    renderCards();
+  }
+
+  function renderCards() {
+    const grid = document.getElementById("cardsGrid");
+    if (!grid) return;
+    const q = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
+    let list = activeData.map((item, idx) => ({ ...item, _idx: idx }));
+    if (selectedBranch !== "الكل") {
+      list = list.filter(d => d.branch === selectedBranch);
+    }
+    if (q) {
+      list = list.filter(d => d.area.toLowerCase().includes(q) || d.branch.toLowerCase().includes(q));
+    }
+    list.sort((a, b) => a.price - b.price || a.area.localeCompare(b.area, "ar"));
+
+    const badge = document.getElementById("totalBadge");
+    const lbl = document.getElementById("countLabel");
+    if (badge) badge.textContent = list.length;
+    if (lbl) lbl.textContent = selectedBranch === "الكل" ? "منطقة في جميع الأفرع" : `منطقة في فرع ${selectedBranch}`;
+
+    if (!list.length) {
+      grid.innerHTML = `<div class="empty-state">لا توجد مناطق مطابقة لبحثك حالياً.</div>`;
+      return;
+    }
+
+    const minPriceByArea = {};
+    list.forEach(d => {
+      if (minPriceByArea[d.area] === undefined || d.price < minPriceByArea[d.area]) {
+        minPriceByArea[d.area] = d.price;
+      }
+    });
+
+    grid.innerHTML = list.map((item, i) => {
+      const color = BRANCH_COLORS[item.branch] || "#64748b";
+      const isBest = q && item.price === minPriceByArea[item.area];
+      const copyStr = `${item.area} - فرع ${item.branch}: ${Number(item.price).toFixed(2)} دينار`;
+      return `
+        <div class="area-card ${isBest ? 'recommended' : ''}" style="--stagger-idx:${Math.min(i, 15)}">
+          <div class="card-top">
+            <div class="card-info">
+              <div class="tags-row">
+                <span class="branch-pill"><span class="chip-dot" style="background:${color}"></span><span>فرع ${escapeHtml(item.branch)}</span></span>
+                ${isBest ? '<span class="best-pill">الأقرب / الأقل تكلفة</span>' : ''}
+              </div>
+              <div class="area-name">${escapeHtml(item.area)}</div>
+            </div>
+            <div class="price-box">
+              <div class="price-num">${Number(item.price).toFixed(2)}</div>
+              <div class="price-currency">دينار</div>
+            </div>
+          </div>
+          <div class="card-bottom">
+            <div class="card-actions-left">
+              <button type="button" class="copy-btn" onclick="copyCardText('${escapeHtml(copyStr)}', this)"><span>📋</span><span>نسخ التسعيرة</span></button>
+              <button type="button" class="card-edit-btn" onclick="openEditAreaModal(${item._idx})">✏️ تعديل</button>
+              <button type="button" class="card-del-btn" onclick="deleteArea(${item._idx})">🗑️ حذف</button>
+            </div>
+            <span class="coverage-text">تغطية معتمدة</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function clearSearch() {
+    const inp = document.getElementById("searchInput");
+    if (inp) inp.value = "";
+    renderCards();
+  }
+
+  function openAddAreaModal() {
+    editingItemRef = null;
+    document.getElementById("areaModalTitle").textContent = "➕ إضافة منطقة جديدة";
+    document.getElementById("areaNameInput").value = "";
+    document.getElementById("areaBranchSelect").value = "المدينة المنورة";
+    document.getElementById("areaPriceInput").value = "2.00";
+    document.getElementById("areaModal").classList.add("open");
+  }
+
+  function openEditAreaModal(idx) {
+    const item = activeData[idx];
+    if (!item) return;
+    editingItemRef = idx;
+    document.getElementById("areaModalTitle").textContent = "✏️ تعديل المنطقة";
+    document.getElementById("areaNameInput").value = item.area;
+    document.getElementById("areaBranchSelect").value = item.branch;
+    document.getElementById("areaPriceInput").value = item.price;
+    document.getElementById("areaModal").classList.add("open");
+  }
+
+  function closeAreaModal() {
+    document.getElementById("areaModal").classList.remove("open");
+  }
+
+  function saveAreaForm(e) {
+    e.preventDefault();
+    const area = document.getElementById("areaNameInput").value.trim();
+    const branch = document.getElementById("areaBranchSelect").value;
+    const price = parseFloat(document.getElementById("areaPriceInput").value);
+    if (!area || isNaN(price)) return;
+    if (editingItemRef !== null) {
+      activeData[editingItemRef] = { area, branch, price };
+    } else {
+      activeData.push({ area, branch, price });
+    }
+    saveDataToStorage();
+    renderChips();
+    renderCards();
+    renderManageList();
+    closeAreaModal();
+    showToast("تم حفظ المنطقة");
+  }
+
+  function deleteArea(idx) {
+    if (!confirm("حذف هذه المنطقة؟")) return;
+    activeData.splice(idx, 1);
+    saveDataToStorage();
+    renderChips();
+    renderCards();
+    renderManageList();
+    showToast("تم حذف المنطقة");
+  }
+
+  function openManageModal() {
+    renderManageList();
+    document.getElementById("manageModal").classList.add("open");
+  }
+
+  function closeManageModal() {
+    document.getElementById("manageModal").classList.remove("open");
+  }
+
+  function renderManageList() {
+    const box = document.getElementById("manageList");
+    if (!box) return;
+    const q = (document.getElementById("manageFilterInput")?.value || "").trim().toLowerCase();
+    const rows = activeData.map((d, idx) => ({ ...d, idx })).filter(d => !q || d.area.toLowerCase().includes(q) || d.branch.toLowerCase().includes(q));
+    box.innerHTML = rows.map(r => `
+      <div class="manage-row">
+        <div>
+          <div class="manage-meta">${escapeHtml(r.area)} (${Number(r.price).toFixed(2)} د)</div>
+          <div class="manage-sub">فرع ${escapeHtml(r.branch)}</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn-m btn-m-light" onclick="openEditAreaModal(${r.idx})">✏️</button>
+          <button type="button" class="btn-m btn-m-danger" onclick="deleteArea(${r.idx})">🗑️</button>
+        </div>
+      </div>
+    `).join("") || '<div style="padding:14px;text-align:center;color:#64748b;">لا توجد نتائج</div>';
+  }
+
+  // Menu functions
+  function renderMenuChips() {
+    const bar = document.getElementById("menuFiltersBar");
+    if (!bar) return;
+    const cats = ["الكل", ...new Set(menuItems.map(m => m.category || "عام"))];
+    bar.innerHTML = cats.map(c => {
+      const cnt = c === "الكل" ? menuItems.length : menuItems.filter(m => (m.category || "عام") === c).length;
+      return `<button type="button" class="chip ${selectedMenuCategory === c ? 'active' : ''}" onclick="selectMenuCat('${escapeHtml(c)}')"><span>${escapeHtml(c)}</span><span class="chip-count">${cnt}</span></button>`;
+    }).join("");
+  }
+
+  function selectMenuCat(c) {
+    selectedMenuCategory = c;
+    renderMenuChips();
+    renderMenuCards();
+  }
+
+  function renderMenuCards() {
+    const grid = document.getElementById("menuCardsGrid");
+    if (!grid) return;
+    const q = (document.getElementById("menuSearchInput")?.value || "").trim().toLowerCase();
+    let list = menuItems.map((m, idx) => ({ ...m, _idx: idx }));
+    if (selectedMenuCategory !== "الكل") list = list.filter(m => (m.category || "عام") === selectedMenuCategory);
+    if (q) list = list.filter(m => m.name.toLowerCase().includes(q) || (m.contents || "").toLowerCase().includes(q));
+    document.getElementById("menuTotalBadge").textContent = list.length;
+    if (!list.length) {
+      grid.innerHTML = `<div class="empty-state">لا توجد أصناف مضافة حالياً. فعّل وضع الإدارة لإضافة أصناف جديدة.</div>`;
+      return;
+    }
+    grid.innerHTML = list.map((m, i) => `
+      <div class="area-card" style="--stagger-idx:${Math.min(i, 15)}">
+        <div class="card-top">
+          <div class="card-info">
+            <span class="branch-pill">${escapeHtml(m.category || "عام")}</span>
+            <div class="area-name">${escapeHtml(m.name)}</div>
+            <div class="item-contents-box"><div class="item-notes-text">${escapeHtml(m.contents || "")}</div></div>
+          </div>
+          ${m.price ? `<div class="price-box"><div class="price-num">${Number(m.price).toFixed(2)}</div><div class="price-currency">دينار</div></div>` : ""}
+        </div>
+        <div class="card-bottom">
+          <div class="card-actions-left">
+            <button type="button" class="copy-btn" onclick="copyCardText('${escapeHtml(m.name + ': ' + (m.contents || ''))}', this)"><span>📋</span><span>نسخ التفاصيل</span></button>
+            <button type="button" class="card-edit-btn" onclick="openEditMenuModal(${m._idx})">✏️ تعديل</button>
+            <button type="button" class="card-del-btn" onclick="deleteMenu(${m._idx})">🗑️ حذف</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function clearMenuSearch() {
+    const inp = document.getElementById("menuSearchInput");
+    if (inp) inp.value = "";
+    renderMenuCards();
+  }
+
+  function openAddMenuModal() {
+    editingMenuRef = null;
+    document.getElementById("menuModalTitle").textContent = "➕ إضافة صنف جديد";
+    document.getElementById("menuNameInput").value = "";
+    document.getElementById("menuCategoryInput").value = "";
+    document.getElementById("menuPriceInput").value = "";
+    document.getElementById("menuContentsInput").value = "";
+    document.getElementById("menuItemModal").classList.add("open");
+  }
+
+  function openEditMenuModal(idx) {
+    const m = menuItems[idx];
+    if (!m) return;
+    editingMenuRef = idx;
+    document.getElementById("menuModalTitle").textContent = "✏️ تعديل الصنف";
+    document.getElementById("menuNameInput").value = m.name;
+    document.getElementById("menuCategoryInput").value = m.category || "";
+    document.getElementById("menuPriceInput").value = m.price || "";
+    document.getElementById("menuContentsInput").value = m.contents || "";
+    document.getElementById("menuItemModal").classList.add("open");
+  }
+
+  function closeMenuModal() {
+    document.getElementById("menuItemModal").classList.remove("open");
+  }
+
+  function saveMenuForm(e) {
+    e.preventDefault();
+    const name = document.getElementById("menuNameInput").value.trim();
+    const category = document.getElementById("menuCategoryInput").value.trim() || "عام";
+    const priceVal = document.getElementById("menuPriceInput").value;
+    const price = priceVal ? parseFloat(priceVal) : null;
+    const contents = document.getElementById("menuContentsInput").value.trim();
+    if (editingMenuRef !== null) menuItems[editingMenuRef] = { name, category, price, contents };
+    else menuItems.push({ name, category, price, contents });
+    saveMenuToStorage();
+    renderMenuChips();
+    renderMenuCards();
+    renderManageMenuList();
+    closeMenuModal();
+    showToast("تم حفظ الصنف");
+  }
+
+  function deleteMenu(idx) {
+    if (!confirm("حذف هذا الصنف؟")) return;
+    menuItems.splice(idx, 1);
+    saveMenuToStorage();
+    renderMenuChips();
+    renderMenuCards();
+    renderManageMenuList();
+  }
+
+  function openManageMenuModal() {
+    renderManageMenuList();
+    document.getElementById("manageMenuModal").classList.add("open");
+  }
+
+  function closeManageMenuModal() {
+    document.getElementById("manageMenuModal").classList.remove("open");
+  }
+
+  function renderManageMenuList() {
+    const box = document.getElementById("manageMenuList");
+    if (!box) return;
+    const q = (document.getElementById("manageMenuFilterInput")?.value || "").trim().toLowerCase();
+    const rows = menuItems.map((m, idx) => ({ ...m, idx })).filter(m => !q || m.name.toLowerCase().includes(q));
+    box.innerHTML = rows.map(r => `
+      <div class="manage-row">
+        <div class="manage-meta">${escapeHtml(r.name)}</div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn-m btn-m-light" onclick="openEditMenuModal(${r.idx})">✏️</button>
+          <button type="button" class="btn-m btn-m-danger" onclick="deleteMenu(${r.idx})">🗑️</button>
+        </div>
+      </div>
+    `).join("") || '<div style="padding:14px;text-align:center;color:#64748b;">لا توجد أصناف</div>';
+  }
+
+  // Troubleshoot functions
+  function renderTroubleChips() {
+    const bar = document.getElementById("troubleFiltersBar");
+    if (!bar) return;
+    const cats = ["الكل", ...new Set(troubleItems.map(t => t.category || "عام"))];
+    bar.innerHTML = cats.map(c => {
+      const cnt = c === "الكل" ? troubleItems.length : troubleItems.filter(t => (t.category || "عام") === c).length;
+      return `<button type="button" class="chip ${selectedTroubleCategory === c ? 'active' : ''}" onclick="selectTroubleCat('${escapeHtml(c)}')"><span>${escapeHtml(c)}</span><span class="chip-count">${cnt}</span></button>`;
+    }).join("");
+  }
+
+  function selectTroubleCat(c) {
+    selectedTroubleCategory = c;
+    renderTroubleChips();
+    renderTroubleCards();
+  }
+
+  function renderTroubleCards() {
+    const grid = document.getElementById("troubleCardsGrid");
+    if (!grid) return;
+    const q = (document.getElementById("troubleshootSearchInput")?.value || "").trim().toLowerCase();
+    let list = troubleItems.map((t, idx) => ({ ...t, _idx: idx }));
+    if (selectedTroubleCategory !== "الكل") list = list.filter(t => (t.category || "عام") === selectedTroubleCategory);
+    if (q) list = list.filter(t => t.title.toLowerCase().includes(q) || (t.solution || "").toLowerCase().includes(q));
+    document.getElementById("troubleTotalBadge").textContent = list.length;
+    if (!list.length) {
+      grid.innerHTML = `<div class="empty-state">لا توجد مشاكل مطابقة.</div>`;
+      return;
+    }
+    grid.innerHTML = list.map((t, i) => `
+      <div class="area-card" style="--stagger-idx:${Math.min(i, 15)}">
+        <div class="card-top">
+          <div class="card-info">
+            <span class="branch-pill">${escapeHtml(t.category || "عام")}</span>
+            <div class="area-name">${escapeHtml(t.title)}</div>
+            <div class="item-contents-box"><div class="item-notes-text">${escapeHtml(t.solution || "")}</div></div>
+          </div>
+        </div>
+        <div class="card-bottom">
+          <div class="card-actions-left">
+            <button type="button" class="copy-btn" onclick="copyCardText('${escapeHtml(t.title + '\n' + (t.solution || ''))}', this)"><span>📋</span><span>نسخ الحل</span></button>
+            <button type="button" class="card-edit-btn" onclick="openEditTroubleModal(${t._idx})">✏️ تعديل</button>
+            <button type="button" class="card-del-btn" onclick="deleteTrouble(${t._idx})">🗑️ حذف</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function clearTroubleshootSearch() {
+    const inp = document.getElementById("troubleshootSearchInput");
+    if (inp) inp.value = "";
+    renderTroubleCards();
+  }
+
+  function openAddTroubleModal() {
+    editingTroubleRef = null;
+    document.getElementById("troubleModalTitle").textContent = "➕ إضافة مشكلة وحل جديد";
+    document.getElementById("troubleTitleInput").value = "";
+    document.getElementById("troubleCategoryInput").value = "";
+    document.getElementById("troubleSolutionInput").value = "";
+    document.getElementById("troubleItemModal").classList.add("open");
+  }
+
+  function openEditTroubleModal(idx) {
+    const t = troubleItems[idx];
+    if (!t) return;
+    editingTroubleRef = idx;
+    document.getElementById("troubleModalTitle").textContent = "✏️ تعديل المشكلة والحل";
+    document.getElementById("troubleTitleInput").value = t.title;
+    document.getElementById("troubleCategoryInput").value = t.category || "";
+    document.getElementById("troubleSolutionInput").value = t.solution || "";
+    document.getElementById("troubleItemModal").classList.add("open");
+  }
+
+  function closeTroubleModal() {
+    document.getElementById("troubleItemModal").classList.remove("open");
+  }
+
+  function saveTroubleForm(e) {
+    e.preventDefault();
+    const title = document.getElementById("troubleTitleInput").value.trim();
+    const category = document.getElementById("troubleCategoryInput").value.trim() || "عام";
+    const solution = document.getElementById("troubleSolutionInput").value.trim();
+    if (editingTroubleRef !== null) troubleItems[editingTroubleRef] = { title, category, solution };
+    else troubleItems.push({ title, category, solution });
+    saveTroublesToStorage();
+    renderTroubleChips();
+    renderTroubleCards();
+    renderManageTroubleList();
+    closeTroubleModal();
+    showToast("تم حفظ المشكلة والحل");
+  }
+
+  function deleteTrouble(idx) {
+    if (!confirm("حذف هذه المشكلة؟")) return;
+    troubleItems.splice(idx, 1);
+    saveTroublesToStorage();
+    renderTroubleChips();
+    renderTroubleCards();
+    renderManageTroubleList();
+  }
+
+  function openManageTroubleModal() {
+    renderManageTroubleList();
+    document.getElementById("manageTroubleModal").classList.add("open");
+  }
+
+  function closeManageTroubleModal() {
+    document.getElementById("manageTroubleModal").classList.remove("open");
+  }
+
+  function renderManageTroubleList() {
+    const box = document.getElementById("manageTroubleList");
+    if (!box) return;
+    const q = (document.getElementById("manageTroubleFilterInput")?.value || "").trim().toLowerCase();
+    const rows = troubleItems.map((t, idx) => ({ ...t, idx })).filter(t => !q || t.title.toLowerCase().includes(q));
+    box.innerHTML = rows.map(r => `
+      <div class="manage-row">
+        <div class="manage-meta">${escapeHtml(r.title)}</div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn-m btn-m-light" onclick="openEditTroubleModal(${r.idx})">✏️</button>
+          <button type="button" class="btn-m btn-m-danger" onclick="deleteTrouble(${r.idx})">🗑️</button>
+        </div>
+      </div>
+    `).join("") || '<div style="padding:14px;text-align:center;color:#64748b;">لا توجد نتائج</div>';
+  }
+
+  // Custom Sections & Cards
+  function renderCustomSectionCards() {
+    const grid = document.getElementById("customSectionCardsGrid");
+    if (!grid) return;
+    const items = customSectionCards[activeMainSection] || [];
+    const q = (document.getElementById("customSectionSearchInput")?.value || "").trim().toLowerCase();
+    const list = items.map((c, idx) => ({ ...c, _idx: idx })).filter(c => !q || c.title.toLowerCase().includes(q) || (c.body || "").toLowerCase().includes(q));
+    document.getElementById("customSectionTotalBadge").textContent = list.length;
+    if (!list.length) {
+      grid.innerHTML = `<div class="empty-state">لا توجد كاردات في هذا القسم بعد.</div>`;
+      return;
+    }
+    grid.innerHTML = list.map((c, i) => `
+      <div class="area-card" style="--stagger-idx:${Math.min(i, 15)}">
+        <div class="card-top">
+          <div class="card-info">
+            ${c.tag ? `<span class="branch-pill">${escapeHtml(c.tag)}</span>` : ""}
+            <div class="area-name">${escapeHtml(c.title)}</div>
+            <div class="item-contents-box"><div class="item-notes-text">${escapeHtml(c.body || "")}</div></div>
+          </div>
+        </div>
+        <div class="card-bottom">
+          <div class="card-actions-left">
+            <button type="button" class="copy-btn" onclick="copyCardText('${escapeHtml(c.title + '\n' + (c.body || ''))}', this)"><span>📋</span><span>نسخ</span></button>
+            <button type="button" class="card-edit-btn" onclick="openEditCustomCardModal(${c._idx})">✏️ تعديل</button>
+            <button type="button" class="card-del-btn" onclick="deleteCustomCard(${c._idx})">🗑️ حذف</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function clearCustomSectionSearch() {
+    const inp = document.getElementById("customSectionSearchInput");
+    if (inp) inp.value = "";
+    renderCustomSectionCards();
+  }
+
+  function openAddCustomCardModal() {
+    editingCustomCardRef = null;
+    document.getElementById("customCardModalTitle").textContent = "➕ إضافة كارد جديد";
+    document.getElementById("customCardTitleInput").value = "";
+    document.getElementById("customCardTagInput").value = "";
+    document.getElementById("customCardBodyInput").value = "";
+    document.getElementById("customCardModal").classList.add("open");
+  }
+
+  function openEditCustomCardModal(idx) {
+    const arr = customSectionCards[activeMainSection] || [];
+    const c = arr[idx];
+    if (!c) return;
+    editingCustomCardRef = idx;
+    document.getElementById("customCardModalTitle").textContent = "✏️ تعديل الكارد";
+    document.getElementById("customCardTitleInput").value = c.title;
+    document.getElementById("customCardTagInput").value = c.tag || "";
+    document.getElementById("customCardBodyInput").value = c.body || "";
+    document.getElementById("customCardModal").classList.add("open");
+  }
+
+  function closeCustomCardModal() {
+    document.getElementById("customCardModal").classList.remove("open");
+  }
+
+  function saveCustomCardForm(e) {
+    e.preventDefault();
+    if (!customSectionCards[activeMainSection]) customSectionCards[activeMainSection] = [];
+    const title = document.getElementById("customCardTitleInput").value.trim();
+    const tag = document.getElementById("customCardTagInput").value.trim();
+    const body = document.getElementById("customCardBodyInput").value.trim();
+    if (editingCustomCardRef !== null) customSectionCards[activeMainSection][editingCustomCardRef] = { title, tag, body };
+    else customSectionCards[activeMainSection].push({ title, tag, body });
+    saveCustomCardsToStorage();
+    renderCustomSectionCards();
+    closeCustomCardModal();
+    showToast("تم حفظ الكارد");
+  }
+
+  function deleteCustomCard(idx) {
+    if (!confirm("حذف هذا الكارد؟")) return;
+    (customSectionCards[activeMainSection] || []).splice(idx, 1);
+    saveCustomCardsToStorage();
+    renderCustomSectionCards();
+  }
+
+  function openManageSectionsModal() {
+    renderManageSectionsList();
+    document.getElementById("manageSectionsModal").classList.add("open");
+  }
+
+  function closeManageSectionsModal() {
+    document.getElementById("manageSectionsModal").classList.remove("open");
+  }
+
+  function renderManageSectionsList() {
+    const box = document.getElementById("manageSectionsList");
+    if (!box) return;
+    box.innerHTML = sectionsConfig.map((s, idx) => `
+      <div class="manage-row">
+        <div class="manage-meta">${escapeHtml(s.icon)} ${escapeHtml(s.name)}</div>
+        <div style="display:flex;gap:6px;">
+          ${s.type !== "builtin" ? `<button type="button" class="btn-m btn-m-danger" onclick="deleteSection(${idx})">🗑️</button>` : '<span class="manage-sub">أساسي</span>'}
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function addNewSection(e) {
+    e.preventDefault();
+    const icon = document.getElementById("newSectionIconInput").value.trim() || "📌";
+    const name = document.getElementById("newSectionNameInput").value.trim();
+    if (!name) return;
+    const id = "sec_" + Date.now();
+    sectionsConfig.push({ id, name, icon, type: "custom" });
+    saveSectionsToStorage();
+    renderManageSectionsList();
+    document.getElementById("newSectionNameInput").value = "";
+    switchMainSection(id);
+    showToast("تم إضافة السكشن الجديد");
+  }
+
+  function deleteSection(idx) {
+    if (!confirm("حذف هذا السكشن؟")) return;
+    const removed = sectionsConfig.splice(idx, 1)[0];
+    if (removed && customSectionCards[removed.id]) delete customSectionCards[removed.id];
+    saveSectionsToStorage();
+    saveCustomCardsToStorage();
+    renderManageSectionsList();
+    switchMainSection(sectionsConfig[0]?.id || "nearest");
+  }
+
+  // Cloud Sync (GitHub)
+  function getCloudConfig() {
+    try {
+      const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return {
+      owner: DEFAULT_GH_OWNER,
+      repo: DEFAULT_GH_REPO,
+      branch: DEFAULT_GH_BRANCH,
+      path: DEFAULT_GH_PATH,
+      token: DEFAULT_GH_TOKEN
+    };
+  }
+
+  function openCloudModal() {
+    const cfg = getCloudConfig();
+    document.getElementById("ghOwnerInput").value = cfg.owner || "";
+    document.getElementById("ghRepoInput").value = cfg.repo || "";
+    document.getElementById("ghBranchInput").value = cfg.branch || "main";
+    document.getElementById("ghPathInput").value = cfg.path || "data/store.json";
+    document.getElementById("apiKeyInput").value = cfg.token || "";
+    document.getElementById("cloudModal").classList.add("open");
+  }
+
+  function closeCloudModal() {
+    document.getElementById("cloudModal").classList.remove("open");
+  }
+
+  function saveCloudConfig(e) {
+    e.preventDefault();
+    const cfg = {
+      owner: document.getElementById("ghOwnerInput").value.trim(),
+      repo: document.getElementById("ghRepoInput").value.trim(),
+      branch: document.getElementById("ghBranchInput").value.trim() || "main",
+      path: document.getElementById("ghPathInput").value.trim() || "data/store.json",
+      token: document.getElementById("apiKeyInput").value.trim()
+    };
+    localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cfg));
+    closeCloudModal();
+    showToast("تم حفظ إعدادات المزامنة");
+  }
+
+  async function pullDataFromCloud(notify) {
+    const cfg = getCloudConfig();
+    if (!cfg.owner || !cfg.repo || !cfg.path) return;
+    try {
+      const url = `https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/${cfg.branch || "main"}/${cfg.path}?t=${Date.now()}`;
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.areas)) { activeData = data.areas; saveDataToStorage(); }
+      if (Array.isArray(data.menu)) { menuItems = data.menu; saveMenuToStorage(); }
+      if (Array.isArray(data.troubles)) { troubleItems = data.troubles; saveTroublesToStorage(); }
+      if (Array.isArray(data.sections)) {
+        const hasNearest = data.sections.some(s => s.id === "nearest");
+        sectionsConfig = hasNearest ? data.sections : [DEFAULT_SECTIONS[0], ...data.sections];
+        saveSectionsToStorage();
+      }
+      if (data.customCards) { customSectionCards = data.customCards; saveCustomCardsToStorage(); }
+      if (data.appearance) { siteAppearance = { ...getDefaultAppearance(), ...data.appearance }; saveAppearanceToStorage(); applySiteAppearance(siteAppearance); }
+      renderMainTabs();
+      renderChips();
+      renderCards();
+      renderMenuChips();
+      renderMenuCards();
+      renderTroubleChips();
+      renderTroubleCards();
+      setSyncIndicator(true, "متصل بالسحابة");
+      if (notify) showToast("تم جلب أحدث البيانات");
+    } catch (e) {
+      setSyncIndicator(false, "وضع محلي");
+    }
+  }
+
+  async function pushDataToCloud(notify) {
+    const cfg = getCloudConfig();
+    if (!cfg.owner || !cfg.repo || !cfg.path || !cfg.token) {
+      if (notify) showToast("أدخل Token المزامنة أولاً");
+      return;
+    }
+    try {
+      const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}`;
+      let sha = undefined;
+      const getRes = await fetch(apiUrl, { headers: { Authorization: `token ${cfg.token}` } });
+      if (getRes.ok) {
+        const existing = await getRes.json();
+        sha = existing.sha;
+      }
+      const payload = {
+        areas: activeData,
+        menu: menuItems,
+        troubles: troubleItems,
+        sections: sectionsConfig,
+        customCards: customSectionCards,
+        appearance: siteAppearance
+      };
+      const contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))));
+      const putRes = await fetch(apiUrl, {
+        method: "PUT",
+        headers: {
+          Authorization: `token ${cfg.token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          message: "Update store data",
+          content: contentB64,
+          branch: cfg.branch || "main",
+          sha
+        })
+      });
+      if (putRes.ok) {
+        setSyncIndicator(true, "تمت المزامنة");
+        if (notify) showToast("تم نشر البيانات إلى GitHub بنجاح");
+      } else if (notify) {
+        showToast("تعذر النشر، تحقق من الصلاحيات");
+      }
+    } catch (e) {
+      if (notify) showToast("خطأ في الاتصال بـ GitHub");
+    }
+  }
+
   // خريطة أقرب فرع - الموصلي
   const MOUSALI_BRANCHES = [
     { name: "شاورما وفروج الموصلي فرع عبدالله غوشه", lat: 31.963355, lng: 35.856287 },
@@ -2694,7 +3386,11 @@
   let nearestRouteLine = null;
 
   function initNearestBranchMap() {
-    if (nearestMapInstance || !window.L) return;
+    if (nearestMapInstance) return;
+    if (!window.L) {
+      setTimeout(initNearestBranchMap, 250);
+      return;
+    }
     nearestMapInstance = L.map("nearestMap").setView([31.975, 35.875], 12);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap contributors"
@@ -2707,215 +3403,39 @@
     });
   }
 
-  let nearestDebounceTimer = null;
-  let nearestAbortController = null;
-  let nearestCurrentSuggestions = [];
-  let nearestHighlightedIdx = -1;
-  const nearestSearchCache = new Map();
-
-  function hideNearestDropdown() {
-    const dd = document.getElementById("nearestAutocompleteDropdown");
-    if (dd) dd.style.display = "none";
-    nearestHighlightedIdx = -1;
-  }
-
-  function setNearestSpinner(visible) {
-    const sp = document.getElementById("nearestTypingSpinner");
-    if (sp) sp.style.display = visible ? "inline-block" : "none";
-  }
-
-  function formatPlaceSuggestion(item) {
-    if (item && item.geometry && item.properties) {
-      const p = item.properties;
-      const mainTitle = p.name || p.street || p.district || p.city || "موقع في الأردن";
-      const subParts = [p.street && p.street !== mainTitle ? p.street : "", p.district, p.suburb, p.city || p.state]
-        .filter((v, i, arr) => v && arr.indexOf(v) === i);
-      return {
-        main: mainTitle,
-        sub: subParts.join("، ") || "عمان، الأردن",
-        fullLabel: [mainTitle, ...subParts].filter((v, i, arr) => v && arr.indexOf(v) === i).join(" - "),
-        lat: item.geometry.coordinates[1],
-        lng: item.geometry.coordinates[0],
-        type: p.osm_value || p.type || ""
-      };
-    }
-    const parts = String(item.display_name || "").split("،").map(s => s.trim()).filter(Boolean);
-    return {
-      main: parts[0] || item.display_name,
-      sub: parts.slice(1, 4).join("، ") || "الأردن",
-      fullLabel: parts.slice(0, 3).join(" - ") || item.display_name,
-      lat: parseFloat(item.lat),
-      lng: parseFloat(item.lon),
-      type: item.type || ""
-    };
-  }
-
-  function getPlaceIcon(typeStr) {
-    const t = String(typeStr || "").toLowerCase();
-    if (t.includes("hospital") || t.includes("clinic") || t.includes("pharmacy")) return "🏥";
-    if (t.includes("university") || t.includes("school") || t.includes("college")) return "🎓";
-    if (t.includes("mall") || t.includes("supermarket") || t.includes("shop")) return "🛍️";
-    if (t.includes("restaurant") || t.includes("cafe")) return "🍽️";
-    if (t.includes("roundabout") || t.includes("road") || t.includes("street") || t.includes("highway")) return "🛣️";
-    return "📍";
-  }
-
-  function renderNearestAutocomplete(items) {
-    const dd = document.getElementById("nearestAutocompleteDropdown");
-    if (!dd) return;
-    nearestCurrentSuggestions = items;
-    nearestHighlightedIdx = -1;
-
-    if (!items || items.length === 0) {
-      dd.innerHTML = `<div class="ac-item" style="cursor:default;"><span class="ac-item-icon">🔍</span><div class="ac-item-text"><div class="ac-item-main">لا توجد اقتراحات مطابقة</div><div class="ac-item-sub">جرّب كتابة اسم الشارع أو المعلم بشكل أبسط أو اضغط على الخريطة</div></div></div>`;
-      dd.style.display = "block";
-      return;
-    }
-
-    dd.innerHTML = items.map((s, idx) => `
-      <div class="ac-item" data-ac-idx="${idx}" onclick="selectAutocompleteSuggestion(${idx})">
-        <span class="ac-item-icon">${getPlaceIcon(s.type)}</span>
-        <div class="ac-item-text">
-          <div class="ac-item-main">${escapeHtml(s.main)}</div>
-          <div class="ac-item-sub">${escapeHtml(s.sub)}</div>
-        </div>
-        ${s.isLocalArea ? `<span class="ac-badge-local">منطقة معتمدة</span>` : ""}
-      </div>
-    `).join("");
-    dd.style.display = "block";
-  }
-
-  function updateAutocompleteHighlight() {
-    const dd = document.getElementById("nearestAutocompleteDropdown");
-    if (!dd) return;
-    dd.querySelectorAll(".ac-item[data-ac-idx]").forEach((row, idx) => {
-      row.classList.toggle("ac-active", idx === nearestHighlightedIdx);
-      if (idx === nearestHighlightedIdx) row.scrollIntoView({ block: "nearest" });
-    });
-  }
-
-  function selectAutocompleteSuggestion(idx) {
-    const chosen = nearestCurrentSuggestions[idx];
-    if (!chosen) return;
-    const input = document.getElementById("nearestPlaceInput");
-    const suggEl = document.getElementById("nearestSuggestions");
-    if (input) input.value = chosen.fullLabel;
-    if (suggEl) { suggEl.innerHTML = ""; suggEl.style.display = "none"; }
-    hideNearestDropdown();
-    evaluateNearestPoint(chosen.lat, chosen.lng, chosen.fullLabel);
-  }
-
-  async function fetchLivePlaceSuggestions(rawQuery, autoPickFirst = false) {
-    const q = rawQuery.trim();
-    const statusEl = document.getElementById("nearestStatus");
-    if (q.length < 2) {
-      hideNearestDropdown();
-      setNearestSpinner(false);
-      return;
-    }
-
-    const cacheKey = q.toLowerCase();
-    if (nearestSearchCache.has(cacheKey)) {
-      const cached = nearestSearchCache.get(cacheKey);
-      setNearestSpinner(false);
-      if (autoPickFirst && cached.length > 0) {
-        nearestCurrentSuggestions = cached;
-        selectAutocompleteSuggestion(0);
-      } else {
-        renderNearestAutocomplete(cached);
-      }
-      return;
-    }
-
-    if (nearestAbortController) nearestAbortController.abort();
-    nearestAbortController = new AbortController();
-    const signal = nearestAbortController.signal;
-    setNearestSpinner(true);
-
-    const normQ = normalizeArabic(q);
-    const matchedLocalAreas = [...new Set(
-      activeData.filter(a => normalizeArabic(a.area).includes(normQ)).map(a => a.area)
-    )].slice(0, 3);
-
-    try {
-      const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(q + " عمان")}&lat=31.9539&lon=35.9106&limit=7`;
-      const res = await fetch(photonUrl, { signal });
-      let suggestions = [];
-
-      if (res.ok) {
-        const json = await res.json();
-        const features = (json.features || []).filter(f => {
-          const country = (f.properties && (f.properties.countrycode || f.properties.country || "")).toLowerCase();
-          const coords = f.geometry && f.geometry.coordinates;
-          const inJordanBox = coords && coords[0] >= 34.8 && coords[0] <= 39.3 && coords[1] >= 29.1 && coords[1] <= 33.4;
-          return country === "jo" || country.includes("jordan") || country.includes("الأردن") || inJordanBox;
-        });
-        suggestions = features.map(formatPlaceSuggestion);
-      }
-
-      if (suggestions.length < 2) {
-        const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=jo&limit=6&accept-language=ar&viewbox=35.75,32.10,36.05,31.85&q=${encodeURIComponent(q)}`;
-        const nomRes = await fetch(nomUrl, { signal });
-        if (nomRes.ok) {
-          const nomData = await nomRes.json();
-          nomData.map(formatPlaceSuggestion).forEach(nf => {
-            if (!suggestions.some(s => Math.abs(s.lat - nf.lat) < 0.0008 && Math.abs(s.lng - nf.lng) < 0.0008)) {
-              suggestions.push(nf);
-            }
-          });
-        }
-      }
-
-      suggestions.forEach(s => {
-        if (matchedLocalAreas.some(area => normalizeArabic(s.main).includes(normalizeArabic(area)) || normalizeArabic(s.sub).includes(normalizeArabic(area)))) {
-          s.isLocalArea = true;
-        }
-      });
-
-      const uniqueSuggestions = [];
-      suggestions.forEach(s => {
-        if (!uniqueSuggestions.some(u => u.main === s.main && u.sub === s.sub)) {
-          uniqueSuggestions.push(s);
-        }
-      });
-      const finalSuggestions = uniqueSuggestions.slice(0, 6);
-
-      nearestSearchCache.set(cacheKey, finalSuggestions);
-      setNearestSpinner(false);
-
-      if (autoPickFirst) {
-        if (finalSuggestions.length === 0) {
-          statusEl.textContent = "لم يتم العثور على نتائج مطابقة، انقر على الخريطة مباشرة.";
-          renderNearestAutocomplete([]);
-        } else {
-          nearestCurrentSuggestions = finalSuggestions;
-          selectAutocompleteSuggestion(0);
-        }
-      } else {
-        renderNearestAutocomplete(finalSuggestions);
-      }
-    } catch (err) {
-      if (err.name === "AbortError") return;
-      setNearestSpinner(false);
-      if (autoPickFirst && statusEl) statusEl.textContent = "حدث خطأ أثناء الاتصال بخدمة البحث.";
-    }
-  }
-
   async function searchNearestPlace() {
     const q = document.getElementById("nearestPlaceInput").value.trim();
     const statusEl = document.getElementById("nearestStatus");
     const suggEl = document.getElementById("nearestSuggestions");
-    if (suggEl) { suggEl.innerHTML = ""; suggEl.style.display = "none"; }
-    if (!q) {
-      statusEl.textContent = "يرجى إدخال اسم الشارع أو المعلم أولاً.";
-      return;
-    }
-    if (nearestHighlightedIdx >= 0 && nearestCurrentSuggestions[nearestHighlightedIdx]) {
-      selectAutocompleteSuggestion(nearestHighlightedIdx);
-      return;
-    }
+    suggEl.innerHTML = "";
+    suggEl.style.display = "none";
+    if (!q) { statusEl.textContent = "يرجى إدخال اسم الشارع أو المعلم أولاً."; return; }
     statusEl.textContent = "جاري البحث عن الموقع...";
-    await fetchLivePlaceSuggestions(q, true);
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=jo&limit=5&accept-language=ar&q=${encodeURIComponent(q + ", الأردن")}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (!data.length) { statusEl.textContent = "لم يتم العثور على نتائج مطابقة، انقر على الخريطة مباشرة."; return; }
+      if (data.length === 1) {
+        evaluateNearestPoint(parseFloat(data[0].lat), parseFloat(data[0].lon), data[0].display_name);
+      } else {
+        statusEl.textContent = "اختر الموقع الأنسب من القائمة:";
+        suggEl.style.display = "block";
+        data.forEach(item => {
+          const div = document.createElement("div");
+          div.className = "nearest-suggestion-item";
+          div.textContent = item.display_name;
+          div.onclick = () => {
+            suggEl.style.display = "none";
+            document.getElementById("nearestPlaceInput").value = item.display_name;
+            evaluateNearestPoint(parseFloat(item.lat), parseFloat(item.lon), item.display_name);
+          };
+          suggEl.appendChild(div);
+        });
+      }
+    } catch (err) {
+      statusEl.textContent = "حدث خطأ أثناء الاتصال بخدمة البحث.";
+    }
   }
 
   function useMyNearestLocation() {
@@ -2973,57 +3493,8 @@
     statusEl.textContent = `تم الحساب بنجاح لنقطة: ${label}`;
   }
 
-  const nearestInputEl = document.getElementById("nearestPlaceInput");
-  if (nearestInputEl) {
-    nearestInputEl.addEventListener("input", (e) => {
-      const val = e.target.value;
-      clearTimeout(nearestDebounceTimer);
-      if (val.trim().length < 2) {
-        hideNearestDropdown();
-        setNearestSpinner(false);
-        return;
-      }
-      nearestDebounceTimer = setTimeout(() => {
-        fetchLivePlaceSuggestions(val, false);
-      }, 280);
-    });
-
-    nearestInputEl.addEventListener("focus", () => {
-      if (nearestInputEl.value.trim().length >= 2 && nearestCurrentSuggestions.length > 0) {
-        const dd = document.getElementById("nearestAutocompleteDropdown");
-        if (dd) dd.style.display = "block";
-      }
-    });
-
-    nearestInputEl.addEventListener("keydown", (e) => {
-      const dd = document.getElementById("nearestAutocompleteDropdown");
-      const isOpen = dd && dd.style.display === "block" && nearestCurrentSuggestions.length > 0;
-
-      if (e.key === "ArrowDown" && isOpen) {
-        e.preventDefault();
-        nearestHighlightedIdx = (nearestHighlightedIdx + 1) % nearestCurrentSuggestions.length;
-        updateAutocompleteHighlight();
-      } else if (e.key === "ArrowUp" && isOpen) {
-        e.preventDefault();
-        nearestHighlightedIdx = (nearestHighlightedIdx - 1 + nearestCurrentSuggestions.length) % nearestCurrentSuggestions.length;
-        updateAutocompleteHighlight();
-      } else if (e.key === "Enter") {
-        e.preventDefault();
-        if (isOpen && nearestHighlightedIdx >= 0) {
-          selectAutocompleteSuggestion(nearestHighlightedIdx);
-        } else {
-          searchNearestPlace();
-        }
-      } else if (e.key === "Escape" && isOpen) {
-        e.stopPropagation();
-        hideNearestDropdown();
-      }
-    });
-  }
-
-  document.addEventListener("click", (e) => {
-    const box = document.getElementById("nearestSearchWrapper");
-    if (box && !box.contains(e.target)) hideNearestDropdown();
+  document.getElementById("nearestPlaceInput")?.addEventListener("keydown", e => {
+    if (e.key === "Enter") searchNearestPlace();
   });
 
   function exportCSV() {
@@ -3072,6 +3543,8 @@
     }
   }
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
   window.addEventListener("DOMContentLoaded", () => {
     applySiteAppearance(siteAppearance);
     applyAdminUI();
@@ -3087,7 +3560,7 @@
     setSyncIndicator(true, "جاهز");
     pullDataFromCloud(false);
   });
-</script></script>
+</script>
 
 <script>
   function toggleMapSize() {
@@ -3101,6 +3574,5 @@
   }
 </script>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </body>
 </html>
