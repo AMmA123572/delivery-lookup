@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-02T17:39:52.943Z",
+  "updatedAt": "2026-12-03T16:39:42.001Z",
   "areas": [
     {
       "area": "سحاب + مستشفى التوتنجي",
@@ -1419,15 +1419,15 @@
       "type": "builtin"
     },
     {
-      "id": "nearest",
-      "name": "أقرب فرع",
-      "icon": "📍",
-      "type": "builtin"
-    },
-    {
       "id": "menu",
       "name": "الأصناف ومحتوياتها",
       "icon": "🍽️",
+      "type": "builtin"
+    },
+    {
+      "id": "nearest",
+      "name": "أقرب فرع",
+      "icon": "📍",
       "type": "builtin"
     },
     {
