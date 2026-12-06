@@ -2523,59 +2523,6 @@
     </div>
   </div>
 
-  <!-- Tab 1 (First at Top): Nearest Branch Finder -->
-  <div id="nearestSection" class="view-section">
-    <div class="nearest-card-panel" style="border-radius: var(--radius-lg); padding: 18px 20px; margin-bottom: 16px;">
-      <div class="info-strip" style="margin-bottom: 8px;">
-        <div class="info-note">
-          <span class="info-note-dot"></span>
-          <span style="font-size: 1.05rem; font-weight: 900; color: var(--text-main);">📍 معرفة أقرب فرع للموصلي حسب الشارع أو المعلم</span>
-        </div>
-        <div class="count-summary">
-          <span class="count-badge" id="nearestBranchesBadge" onclick="handleSecretTap()">6</span>
-          <span>أفرع معتمدة</span>
-        </div>
-      </div>
-
-      <div class="nearest-search-box">
-        <input
-          id="nearestPlaceInput"
-          type="text"
-          class="nearest-input"
-          placeholder="اكتب اسم الشارع أو المعلم (مثال: تلاع العلي، دوار الواحة، الجامعة الأردنية)..."
-          autocomplete="off"
-        />
-        <button type="button" class="nearest-btn-primary" onclick="searchNearestPlace()">
-          <span>🔎</span>
-          <span>بحث</span>
-        </button>
-        <button type="button" class="nearest-btn-secondary" onclick="useNearestMyLocation()">
-          <span>🎯</span>
-          <span>موقعي الحالي</span>
-        </button>
-        <button type="button" class="esc-btn" onclick="clearNearestSearch()">مسح</button>
-        <button type="button" class="admin-toolbar-btn btn-appearance-top" id="appearanceNearestTopBtn" onclick="openAppearanceModal()">🎨 المظهر والخلفية</button>
-        <button type="button" class="admin-toolbar-btn btn-sections-top" id="sectionsNearestTopBtn" onclick="openManageSectionsModal()">🗂️ إدارة السكشنات</button>
-        <button type="button" class="admin-toolbar-btn btn-cloud-top" id="cloudNearestTopBtn" onclick="openCloudModal()">🆓 مزامنة مجانية</button>
-      </div>
-
-      <div id="nearestSuggestions" class="nearest-suggestions"></div>
-      <div id="nearestStatus" class="info-strip" style="margin-top: 10px; margin-bottom: 0;">
-        يمكنك البحث بالاسم، أو النقر مباشرة على أي نقطة في الخريطة لحساب أقرب فرع بالسيارة.
-      </div>
-
-      <div id="nearestResultBox" class="nearest-result-box">
-        <div id="nearestResultTitle" class="nearest-result-title"></div>
-        <div id="nearestResultDetails" class="nearest-result-details"></div>
-        <div id="nearestAllDistances" class="nearest-all-distances"></div>
-      </div>
-    </div>
-
-    <div class="nearest-card-panel" style="border-radius: var(--radius-lg); padding: 12px;">
-      <div id="nearestMapCanvas"></div>
-    </div>
-  </div>
-
   <!-- Landmark Delivery Scope & Google Maps Tab -->
   <div id="landmarkScopeSection" class="view-section hidden">
     <div class="nearest-card-panel" style="border-radius: var(--radius-lg); padding: 16px 20px; margin-bottom: 14px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
@@ -3050,7 +2997,7 @@
   </div>
 
   <!-- Dedicated Google My Maps Section (Exact Embed) -->
-  <div id="mousalliMyMapSection" class="view-section hidden">
+  <div id="mousalliMyMapSection" class="view-section">
     <div class="nearest-card-panel" style="border-radius: var(--radius-lg); padding: 16px 20px; margin-bottom: 14px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
       <div class="info-note">
         <span class="info-note-dot"></span>
@@ -3568,17 +3515,16 @@
   let editingTroubleRef = null;
   let editingCustomCardRef = null;
 
-  let activeMainSection = "nearest";
+  let activeMainSection = "mousalli_mymap";
 
   const DEFAULT_SECTIONS = [
     { id: "photon_search", name: "البحث الفوري عن المعالم", icon: "⚡", type: "builtin" },
-    { id: "nearest", name: "أقرب فرع", icon: "📍", type: "builtin" },
+    { id: "mousalli_mymap", name: "أقرب فرع", icon: "📍", type: "builtin" },
     { id: "landmarkScope", name: "نطاق التوصيل والمعالم", icon: "🧭", type: "builtin" },
     { id: "smart_landmarks", name: "بحث المعالم وجوجل ماب", icon: "🌐", type: "builtin" },
     { id: "delivery", name: "التوصيل والأفرع", icon: "🛵", type: "builtin" },
     { id: "menu", name: "الأصناف ومحتوياتها", icon: "🍽️", type: "builtin" },
-    { id: "troubleshoot", name: "دليل حل المشاكل", icon: "🛠️", type: "builtin" },
-    { id: "mousalli_mymap", name: "خريطة الموصلي (My Maps)", icon: "🗺️", type: "builtin" }
+    { id: "troubleshoot", name: "دليل حل المشاكل", icon: "🛠️", type: "builtin" }
   ];
 
   const DEFAULT_TROUBLES = [
@@ -3798,18 +3744,20 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          let updated = [...parsed];
-          if (!updated.some(s => s.id === "nearest") && updated.some(s => s.id === "delivery")) {
-            updated = [{ id: "nearest", name: "أقرب فرع", icon: "📍", type: "builtin" }, ...updated];
+          let updated = parsed.filter(s => s.id !== "mousalli_mymap").map(s => {
+            if (s.id === "nearest") {
+              return { id: "mousalli_mymap", name: s.name || "أقرب فرع", icon: s.icon || "📍", type: "builtin" };
+            }
+            return s;
+          });
+          if (!updated.some(s => s.id === "mousalli_mymap")) {
+            updated.unshift({ id: "mousalli_mymap", name: "أقرب فرع", icon: "📍", type: "builtin" });
           }
           if (!updated.some(s => s.id === "photon_search")) {
             updated.unshift({ id: "photon_search", name: "البحث الفوري عن المعالم", icon: "⚡", type: "builtin" });
           }
-          if (!updated.some(s => s.id === "mousalli_mymap")) {
-            updated.push({ id: "mousalli_mymap", name: "خريطة الموصلي (My Maps)", icon: "🗺️", type: "builtin" });
-          }
           if (!updated.some(s => s.id === "smart_landmarks")) {
-            const nearIdx = updated.findIndex(s => s.id === "nearest");
+            const nearIdx = updated.findIndex(s => s.id === "mousalli_mymap");
             const newSec = { id: "smart_landmarks", name: "بحث المعالم وجوجل ماب", icon: "🌐", type: "builtin" };
             if (nearIdx >= 0) updated.splice(nearIdx + 1, 0, newSec);
             else updated.unshift(newSec);
@@ -4005,6 +3953,7 @@
   }
 
   function switchMainSection(sectionId) {
+    if (sectionId === "nearest") sectionId = "mousalli_mymap";
     activeMainSection = sectionId;
     renderMainTabs();
 
@@ -4354,7 +4303,9 @@
         saveTroublesToStorage();
       }
       if (Array.isArray(store.sections) && store.sections.length > 0) {
-        sectionsConfig = store.sections;
+        sectionsConfig = store.sections.filter(s => s.id !== "mousalli_mymap").map(s =>
+          s.id === "nearest" ? { id: "mousalli_mymap", name: s.name || "أقرب فرع", icon: s.icon || "📍", type: "builtin" } : s
+        );
         saveSectionsToStorage();
       }
       if (store.customCards && typeof store.customCards === "object") {
